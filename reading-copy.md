@@ -401,14 +401,15 @@ Speaker note: GLACIER predicts spectra from structures, complementing the engine
 
 ## Slide 25: Step 8: place the engine inside the public pipeline
 
-In November, the strongest public notebooks scored around 0.48 versus the team's 0.289. The team therefore placed its engine inside a public pipeline as the second candidate source.
+A pipeline is an end-to-end program that turns a test spectrum into a ranked list of candidate structures. Built by other authors, this strong public Kaggle pipeline produces two candidate lists per molecule and merges them with reciprocal rank fusion (RRF). It reorders that list with its own models and rank-1 rules, writing the top 25 structures as SMILES.
 
 [Interactive figure: pipeline-map] Plugging the team's pieces into the public pipeline
 The final pipeline uses the team's engine as its second candidate source and averages two neural scorers.
 
+- Strongest public notebooks scored around 0.48 in November, versus 0.289 for the team's engine.
+- The team replaced the pipeline's second source with its own engine (40 ranked candidates).
 - The team replaced the pipeline's neural scorer with an equal-weight average of the public scorer and its own.
-- The team trained a larger version of the same scorer (width 320, 4 layers, 8 attention heads) with the public code.
-- Many Kaggle authors built the rest of the public pipeline.
+- The team trained a larger version of that scorer (width 320, 4 layers, 8 attention heads).
 
 Speaker note: Attention heads are parallel sub-units that let a neural network weigh several peak relationships at once. Standardising scores within each molecule puts both neural scorers on the same scale before averaging.
 
