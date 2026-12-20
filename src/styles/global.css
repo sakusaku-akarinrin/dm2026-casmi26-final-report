@@ -1,0 +1,141 @@
+:root {
+  --bg: #070b10;
+  --bg-2: #0b1219;
+  --panel: #101923;
+  --panel-2: #15212e;
+  --panel-3: #1b2a3a;
+  --ink: #eef3fa;
+  --muted: #a8b8ca;
+  --faint: #73859c;
+  --line: rgba(180, 205, 235, 0.17);
+  --line-soft: rgba(180, 205, 235, 0.09);
+  --amber: #ffb454;
+  --cyan: #62d7e6;
+  --violet: #b4a0ff;
+  --lime: #b6e35a;
+  --pink: #f78fb3;
+  --coral: #ff7a70;
+  --sec-opening: var(--amber);
+  --sec-assignment: var(--cyan);
+  --sec-background: var(--violet);
+  --sec-method: var(--lime);
+  --sec-results: var(--amber);
+  --sec-discussion: var(--pink);
+  --sec-limits: var(--cyan);
+  --sec-closing: #e2ebf6;
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', sans-serif;
+  --font-body: 'IBM Plex Sans Variable', 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.reveal {
+  width: 100vw !important;
+  height: 100vh !important;
+}
+
+body.reveal-viewport {
+  background:
+    radial-gradient(1300px 700px at 85% -10%, rgba(98, 215, 230, 0.08), transparent 65%),
+    radial-gradient(1100px 700px at 5% 110%, rgba(255, 180, 84, 0.07), transparent 65%),
+    var(--bg);
+}
+
+::selection {
+  background: rgba(255, 180, 84, 0.35);
+  color: #fff;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+input,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  border: 1px solid var(--line);
+  border-bottom-color: rgba(180, 205, 235, 0.28);
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+
+/* Reveal base overrides */
+.reveal {
+  font-family: var(--font-body);
+  font-size: 22px;
+  color: var(--ink);
+  background: transparent;
+}
+
+.reveal .slides {
+  text-align: left;
+}
+
+.reveal .slides > section {
+  padding: 0 !important;
+  height: 900px;
+  top: 0 !important;
+  transition: none;
+}
+
+.reveal .slides > section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(180, 205, 235, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(180, 205, 235, 0.028) 1px, transparent 1px);
+  background-size: 80px 80px;
+  mask-image: radial-gradient(1000px 600px at 70% 20%, black, transparent 80%);
+}
+
+.reveal .slides > section.present {
+  display: block;
+}
+
+.reveal .progress,
+.reveal .controls,
+.reveal .slide-number {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

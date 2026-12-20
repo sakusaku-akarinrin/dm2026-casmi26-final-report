@@ -1,0 +1,16 @@
+{
+  "slides": [
+    {
+      "id": "sample-cover",
+      "section": "opening",
+      "layout": "cover",
+      "kicker": "DATA MINING 2026 · FINAL REPORT",
+      "title": "Retrieval and Ranking for Molecule Identification",
+      "subtitle": "The Enveda CASMI 2026 Kaggle competition, explained from first principles",
+      "event": "Data Mining 2026 · Final Report · Interactive explainer",
+      "byline": ["Erik Andreasson · Chalmers / NTHU", "Napon Jirapakatawee · NTHU", "Diana Hudani Kisyono · NTHU", "Plum Kaekeengam · NTHU"],
+      "lead": "How a team turned tandem mass spectra into ranked lists of possible molecules, what worked, what failed, and what the numbers mean.",
+      "blocks": []
+    }
+  ]
+}

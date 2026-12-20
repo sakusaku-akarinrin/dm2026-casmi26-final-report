@@ -1,0 +1,680 @@
+{
+  "slides": [
+    {
+      "id": "s01",
+      "section": "opening",
+      "layout": "cover",
+      "kicker": "OPENING · 01",
+      "title": "Retrieval and Ranking for Molecule Identification in the Enveda CASMI 2026 Competition",
+      "subtitle": "An interactive plain-English walkthrough of the Enveda CASMI 2026 final report for a first-time reader",
+      "event": "Data Mining 2026 · Final Report · Interactive explainer",
+      "byline": [
+        "Erik Andreasson · Dept. of Computer Science and Engineering, Chalmers University of Technology; Exchange student, National Tsing Hua University",
+        "Napon Jirapakatawee · Institute of Information Systems and Applications, National Tsing Hua University",
+        "Diana Hudani Kisyono · Institute of Information Systems and Applications, National Tsing Hua University",
+        "Plum Kaekeengam · Institute of Information Systems and Applications, National Tsing Hua University"
+      ],
+      "lead": "By the end of this walkthrough, you will understand how software predicts an unknown natural molecule's structure from its fragment weights, and why candidate coverage matters most.",
+      "blocks": [],
+      "notes": "This interactive deck explains the Enveda CASMI 2026 final report from scratch. No background in chemistry, mass spectrometry, or machine learning is assumed."
+    },
+    {
+      "id": "s02",
+      "section": "opening",
+      "layout": "statement",
+      "kicker": "OPENING · 02",
+      "title": "One spectrum.\n25 guesses.\n400 molecules.",
+      "lead": "A charged (ionised) molecule is smashed apart, and its fragments are recorded as peaks called a spectrum. From those peaks, software must rank up to 25 candidate 2D structures for each of about 400 unpublished natural products.",
+      "blocks": [
+        {
+          "type": "stats",
+          "items": [
+            {
+              "value": "2,539,608",
+              "label": "Training spectra",
+              "note": "labelled examples across 11 libraries"
+            },
+            {
+              "value": "~400",
+              "label": "Test molecules",
+              "note": "previously unpublished natural products"
+            },
+            {
+              "value": "25",
+              "label": "Ranked guesses",
+              "note": "top candidate structures per molecule"
+            },
+            {
+              "value": "0.429",
+              "label": "Public MRR@25",
+              "note": "final submission ranking score"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "title": "Why this is hard",
+          "text": "Most test structures never appear in the training data, so memorisation fails. Worse, many completely different chemical structures share the exact same mass, so weighing the whole molecule cannot tell them apart."
+        }
+      ],
+      "notes": "Natural products are chemical compounds made by living organisms. Identifying unknown ones helps researchers discover new medicines and disease biomarkers, the stated goal of Enveda CASMI 2026."
+    },
+    {
+      "id": "s03",
+      "section": "opening",
+      "layout": "standard",
+      "kicker": "OPENING · 03",
+      "title": "The project in four numbers",
+      "lead": "Submissions are scored by mean reciprocal rank at 25 (MRR@25), a ranking score from 0 to 1 where rank 1 earns 1.0 and rank 2 earns 0.5. The whole story fits in four scores.",
+      "blocks": [
+        {
+          "type": "stats",
+          "items": [
+            {
+              "value": "0.107",
+              "label": "Mass-only baseline",
+              "note": "public score using mass error alone"
+            },
+            {
+              "value": "0.289",
+              "label": "Team's engine alone",
+              "note": "public score with COCONUT and LOTUS"
+            },
+            {
+              "value": "0.429",
+              "label": "Final public score",
+              "note": "engine inside a strong public pipeline"
+            },
+            {
+              "value": "0.339",
+              "label": "Final private score",
+              "note": "same submission on hidden private test"
+            }
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Adding external natural-product databases (COCONUT and LOTUS) supplied candidate structures that were missing from the training file.",
+            "Replacing simple mass checks with 47 fragment-matching features helped the team's engine separate structures that share the same mass.",
+            "Placing the engine inside a strong public pipeline reached 0.429 public (0.339 private). Two limits drove every step: reach and isomers."
+          ]
+        }
+      ],
+      "notes": "The public leaderboard is computed on part of the hidden test set; the private leaderboard is the held-out part used for final rankings. MRR@25 is a ranking metric, not accuracy."
+    },
+    {
+      "id": "s04",
+      "section": "opening",
+      "layout": "full",
+      "kicker": "OPENING · 04",
+      "title": "How the report is built, and how this deck follows it",
+      "lead": "The final report uses a standard project structure. Click any section below to see its job and what you will take away from it.",
+      "blocks": [
+        {
+          "type": "viz",
+          "viz": "outline-map",
+          "span": "full",
+          "title": "Report map",
+          "props": {
+            "parts": [
+              {
+                "roman": "Abs",
+                "title": "Abstract",
+                "job": "Summarises the retrieval-and-ranking method, the two bottlenecks, and the headline scores.",
+                "key": "0.107 to 0.429 public"
+              },
+              {
+                "roman": "I",
+                "title": "Introduction",
+                "job": "Defines the CASMI 2026 task, training libraries, MRR@25 scoring, and the two bottlenecks.",
+                "key": "Reach and isomers"
+              },
+              {
+                "roman": "II",
+                "title": "Methodology",
+                "job": "Describes the engine, 47 features, five model stacks, GLACIER reordering, and pipeline integration.",
+                "key": "Full system design"
+              },
+              {
+                "roman": "III",
+                "title": "Results of Submissions",
+                "job": "Reports development and leaderboard scores for Progress Reports 1 and 2 and the final round.",
+                "key": "Tables I, II, III"
+              },
+              {
+                "roman": "IV",
+                "title": "Discussion",
+                "job": "Explains what worked, what failed, and why, including data bugs and private-leaderboard drops.",
+                "key": "Lessons and errors"
+              },
+              {
+                "roman": "V",
+                "title": "Conclusion",
+                "job": "Reviews the biggest gains, names three core limitations, and outlines four future directions.",
+                "key": "Limits and future work"
+              },
+              {
+                "roman": "VI",
+                "title": "Contributions",
+                "job": "States that all four authors contributed an equal 25% share and lists each member's main focus.",
+                "key": "25% each (Table IV)"
+              },
+              {
+                "roman": "Ref",
+                "title": "References",
+                "job": "Lists the 11 cited papers, chemical databases, software packages, and competition links.",
+                "key": "11 cited sources"
+              }
+            ]
+          },
+          "caption": "This deck follows the report's outline while adding plain-English background and definitions so the reader never needs the PDF."
+        }
+      ],
+      "notes": "Part 1 covers the opening, the competition assignment, and the chemistry background before Parts 2 and 3 examine the engine, results, and lessons."
+    },
+    {
+      "id": "s05",
+      "section": "assignment",
+      "layout": "standard",
+      "kicker": "THE ASSIGNMENT · 05",
+      "title": "The assignment: identify a molecule from its wreckage",
+      "lead": "Enveda CASMI 2026 is a Kaggle code competition. Each test molecule is an unpublished natural product, and its tandem mass (MS/MS) spectrum is the only evidence.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "For about 400 test molecules, return up to 25 candidate structures as SMILES (text spelling out a 2D structure), ordered most to least likely.",
+            "A guess counts as correct if its InChIKey14 (atom-connectivity ID) matches after tautomer canonicalisation, so 3D stereochemistry is ignored.",
+            "As a Kaggle code competition, the submitted notebook is rerun on a hidden test set without internet access and within a 9-hour limit.",
+            "Every candidate list must be built from the raw test spectra at run time, because the hidden test molecules are never shown beforehand."
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "title": "Rank 1 carries the score",
+          "text": "The scoring metric rewards rank 1 heavily: placing the correct answer second instead of first cuts its contribution in half."
+        }
+      ],
+      "notes": "CASMI (Critical Assessment of Small Molecule Identification) began in 2012, ran until 2022, and was revived by Enveda on Kaggle in 2026. Tautomer canonicalisation standardises minor hydrogen shifts so equivalent 2D drawings match."
+    },
+    {
+      "id": "s06",
+      "section": "assignment",
+      "layout": "split",
+      "kicker": "THE ASSIGNMENT · 06",
+      "title": "What the machine is given",
+      "lead": "One row in the dataset is one measured spectrum: a precursor mass-to-charge ratio, an adduct, a peak list, and acquisition metadata.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "The training file contains 2,539,608 labelled spectra of 275,810 distinct chemical structures gathered from 11 spectral libraries.",
+            "Each training row carries two labels: the true structure written as a SMILES string and its matching InChIKey14 connectivity key.",
+            "Test rows provide the exact same spectrum measurements and instrument metadata, but omit both structure labels."
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "info",
+          "title": "From precursor to formula",
+          "text": "The precursor m/z (mass-to-charge ratio) together with the adduct (the ion carrying the charge) gives the molecule's neutral mass, and therefore its likely molecular formula."
+        },
+        {
+          "type": "table",
+          "span": "side",
+          "caption": "Fields provided in each spectrum row",
+          "source": "Report, Section I",
+          "columns": [
+            "Field",
+            "What it records",
+            "In test?"
+          ],
+          "rows": [
+            [
+              "precursor m/z",
+              "Mass-to-charge ratio of the whole ion",
+              "Yes"
+            ],
+            [
+              "adduct",
+              "Charge-carrying ion, e.g. [M+H]+",
+              "Yes"
+            ],
+            [
+              "peak list",
+              "Fragment m/z values and intensities",
+              "Yes"
+            ],
+            [
+              "instrument type",
+              "Lab machine, e.g. timsTOF or Orbitrap",
+              "Yes"
+            ],
+            [
+              "collision energy",
+              "Energy used to break the ion apart",
+              "Yes"
+            ],
+            [
+              "SMILES label",
+              "True 2D structure as a text string",
+              "Train only"
+            ],
+            [
+              "InChIKey14 label",
+              "14-char connectivity ID for scoring",
+              "Train only"
+            ]
+          ],
+          "highlightRows": [
+            5,
+            6
+          ]
+        }
+      ],
+      "notes": "A single molecule can have multiple spectrum rows if measured under different collision energies or adducts. Highlighted rows appear only in the training file."
+    },
+    {
+      "id": "s07",
+      "section": "assignment",
+      "layout": "standard",
+      "kicker": "THE ASSIGNMENT · 07",
+      "title": "What the team must return",
+      "lead": "The submission file has one row per test molecule (its molecule_id), with up to 25 ranked SMILES strings.",
+      "blocks": [
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "Group test spectra",
+              "text": "Collect all raw test spectra that belong to the same test molecule."
+            },
+            {
+              "title": "Build a candidate list",
+              "text": "Retrieve structures matching the molecule's mass and rank them by peak evidence."
+            },
+            {
+              "title": "Write top 25 SMILES",
+              "text": "Output up to 25 candidates in order, best guess first, as semicolon-separated SMILES."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "Missing means zero",
+          "text": "A molecule whose correct structure is absent from the list scores zero, and the metric only checks the first 25 positions."
+        },
+        {
+          "type": "p",
+          "text": "Scoring compares the first block of the International Chemical Identifier key (InChIKey14, which encodes atom connectivity) after tautomer canonicalisation. Different SMILES spellings of the same 2D graph still match, and 3D stereochemistry is ignored."
+        }
+      ],
+      "notes": "Stereochemistry is the 3D spatial orientation of atoms (like left and right hands). Because tandem mass spectra rarely distinguish mirror-image shapes, the competition evaluates 2D atom connectivity only."
+    },
+    {
+      "id": "s08",
+      "section": "assignment",
+      "layout": "split",
+      "kicker": "THE ASSIGNMENT · 08",
+      "title": "How the score works: mean reciprocal rank at 25",
+      "lead": "Each molecule earns 1/r if its correct structure appears at rank r (1 to 25), and 0 if it is absent from the top 25. The final score averages across all test molecules.",
+      "blocks": [
+        {
+          "type": "formula",
+          "tex": "\\mathrm{MRR@25} = \\frac{1}{N}\\sum_{i=1}^{N} \\frac{1}{r_i}",
+          "caption": "Here r_i is the rank of the true structure for molecule i (contributing 0 if absent from the top 25) across N test molecules."
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Rank 1 earns 1.0, rank 2 earns 0.5, rank 4 earns 0.25, rank 25 earns 0.04, and anything missing from the top 25 earns 0.",
+            "Dropping from rank 1 to rank 2 loses 0.50 points, far more than dropping from rank 5 to rank 25 (0.16 points).",
+            "With roughly 400 test molecules, one molecule shifting from rank 2 to rank 1 changes the public score by several thousandths."
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "title": "Rank 1 dominates the metric",
+          "text": "Because MRR@25 is dominated by rank 1, changes that mainly reorder ranks 2 to 25 barely move the final score."
+        },
+        {
+          "type": "viz",
+          "viz": "mrr-explorer",
+          "span": "side",
+          "title": "MRR@25 interactive explorer",
+          "props": {
+            "samples": [
+              1,
+              1,
+              2,
+              4,
+              8,
+              25,
+              0,
+              0
+            ]
+          },
+          "caption": "Illustrative eight-query example (0 means absent from the top 25). Change any rank to see how steeply rank 1 drives the average."
+        }
+      ],
+      "notes": "Try shifting one query in the widget from rank 2 to rank 1 versus shifting a query from rank 25 to rank 4: the first change moves the average much more."
+    },
+    {
+      "id": "s09",
+      "section": "assignment",
+      "layout": "standard",
+      "kicker": "THE ASSIGNMENT · 09",
+      "title": "The rules that shape every design choice",
+      "lead": "The hidden-test rerun is not a formality; it dictates what databases, models, and code can actually be shipped.",
+      "blocks": [
+        {
+          "type": "stats",
+          "items": [
+            {
+              "value": "9 hours",
+              "label": "Runtime limit",
+              "note": "full run took about 5 h 12 min"
+            },
+            {
+              "value": "Offline",
+              "label": "No internet",
+              "note": "models and catalogues bundled locally"
+            },
+            {
+              "value": "Hidden",
+              "label": "Test rerun",
+              "note": "visible test spectra are stand-ins"
+            },
+            {
+              "value": "~400",
+              "label": "Test molecules",
+              "note": "scored end-to-end from raw spectra"
+            }
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Kaggle reruns the submitted notebook on a hidden test set with internet access disabled, so no live database lookups are possible.",
+            "Every candidate list, feature, and ranking score must be generated from the raw test spectra during that single run.",
+            "Anything computed ahead of time for the visible stand-in test molecules is useless on the hidden set (one early bug scored 0.087 for this reason).",
+            "The team's final pipeline took about 5 hours 12 minutes of the 9 allowed, leaving limited room for slower models."
+          ]
+        }
+      ],
+      "notes": "To satisfy the offline rule, the team packaged its engine, 25 trained models, candidate catalogue, and compiled C++ kernel as a local Kaggle dataset."
+    },
+    {
+      "id": "s10",
+      "section": "assignment",
+      "layout": "split",
+      "kicker": "THE ASSIGNMENT · 10",
+      "title": "The training data is two different worlds glued together",
+      "lead": "The training file combines Enveda's own library with ten public libraries, and the hidden test set looks much more like the first one.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Enveda-180 has about 1.15 million spectra of about 183,000 mostly synthetic molecules, all on a timsTOF instrument with dense peaks (median 138).",
+            "Ten public libraries add about 1.38 million spectra of about 95,000 molecules, mostly Orbitrap/QTOF, with median 20 peaks and mixed energy units.",
+            "Only 1.4% of Enveda molecules also appear in the public libraries, so the two corpora cover largely separate sets of compounds.",
+            "Most hidden test molecules (natural products measured on Enveda platforms) are absent from training, so external natural-product databases are needed."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "corpus-tabs",
+          "span": "side",
+          "title": "Enveda-180 vs. ten public libraries",
+          "props": {
+            "enveda": {
+              "spectra": 1150000,
+              "molecules": 183000,
+              "medianPeaks": 138
+            },
+            "public": {
+              "spectra": 1380000,
+              "molecules": 95000,
+              "medianPeaks": 20
+            },
+            "overlapPct": 1.4,
+            "libraries": 11
+          },
+          "caption": "Comparison of Enveda-180 and the ten public libraries (11 libraries total; approximate report figures). Public libraries also use inconsistent collision-energy units."
+        }
+      ],
+      "notes": "timsTOF, Orbitrap, and QTOF are three types of mass spectrometer hardware. Even though Enveda-180 matches the test instrument better, keeping the public libraries still helped candidate coverage."
+    },
+    {
+      "id": "s11",
+      "section": "assignment",
+      "layout": "split",
+      "kicker": "THE ASSIGNMENT · 11",
+      "title": "Two bottlenecks: reach and isomer discrimination",
+      "lead": "The team treats molecule identification as retrieval and ranking. Such a system can fail in two very different ways.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Reach: if the true structure is not in the candidate catalogue at all, no ranker can recover it and the molecule scores zero.",
+            "Isomer discrimination: isomers are different structures sharing one molecular formula and identical mass, so mass alone cannot separate them.",
+            "On a 300-molecule held-out set, 92.4% of a strong public pipeline's wrong rank-1 answers had the exact same formula as the correct structure.",
+            "Only the pattern of broken fragment peaks carries the connectivity clues needed to tell isomers apart."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "isomer-share",
+          "span": "side",
+          "title": "Share of wrong rank-1 guesses",
+          "props": {
+            "share": 92.4
+          },
+          "caption": "On a 300-molecule held-out set, 92.4% of wrong rank-1 answers shared the true molecular formula. The mass-versus-fragment toggle is illustrative."
+        }
+      ],
+      "notes": "A held-out set is 300 molecules removed from the training data before training so the team could measure mistakes honestly."
+    },
+    {
+      "id": "s12",
+      "section": "assignment",
+      "layout": "standard",
+      "kicker": "THE ASSIGNMENT · 12",
+      "title": "What the project teaches",
+      "lead": "Beyond chemistry, the report is a lesson in how to run a real data-mining project from start to finish.",
+      "blocks": [
+        {
+          "type": "terms",
+          "items": [
+            {
+              "term": "1. Problem framing (Sec. I)",
+              "def": "Frame a messy real task as retrieving matching candidates and ranking them with domain evidence."
+            },
+            {
+              "term": "2. Data cleaning (Sec. IV-A)",
+              "def": "Inspect raw files and question shipped columns rather than trusting precomputed numbers blindly."
+            },
+            {
+              "term": "3. Evidence features (Sec. II-B, II-C)",
+              "def": "Build a domain-matched catalogue, then engineer features that compare predicted fragments with peaks."
+            },
+            {
+              "term": "4. Ranking and fusion (Sec. II-D)",
+              "def": "Use learning-to-rank models and rank fusion to combine candidate lists instead of one classifier."
+            },
+            {
+              "term": "5. Honest validation (Sec. IV-D)",
+              "def": "Design local evaluation that matches the real competition, including structures missing from the catalogue."
+            },
+            {
+              "term": "6. Clear reporting (Sec. III to V)",
+              "def": "Report honestly what worked, what failed, and which leaderboard gains stand above noise."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "title": "Where the gains came from",
+          "text": "The biggest gains came from better candidates and better fragment evidence, not from bigger machine learning models."
+        }
+      ],
+      "notes": "Each lesson maps directly to a section of the report and reappears in Parts 2 and 3 of this presentation."
+    },
+    {
+      "id": "s13",
+      "section": "background",
+      "layout": "split",
+      "kicker": "BACKGROUND · 13",
+      "title": "Mass spectrometry in one minute",
+      "lead": "A tandem mass spectrometer (MS/MS) weighs an intact molecule, breaks it apart by collisions, and weighs every charged piece.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "An ionised molecule (the precursor) is selected by its mass-to-charge ratio (m/z) before fragmentation.",
+            "Collisions shatter chemical bonds inside the precursor, creating smaller charged fragment ions.",
+            "The detector records each fragment's m/z and intensity (relative strength) as a list of peaks.",
+            "Precursor m/z plus the adduct gives neutral mass and likely formula; fragment peaks reveal atom connectivity (3D stereochemistry is ignored)."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "spectrum-lab",
+          "span": "side",
+          "title": "Bond cuts explain fragment peaks",
+          "props": {
+            "maxCuts": 2
+          },
+          "caption": "Simplified illustrative molecule, not a real spectrum. The team's engine cuts one or two bonds from a fixed selection of 24 bonds to predict fragment masses."
+        }
+      ],
+      "notes": "You can think of precursor mass as telling you which atoms are in the bag, while fragment peaks tell you which atoms were bonded together before the collision."
+    },
+    {
+      "id": "s14",
+      "section": "background",
+      "layout": "split",
+      "kicker": "BACKGROUND · 14",
+      "title": "Reading a spectrum: mass narrows the field",
+      "lead": "For each test molecule, the precursor m/z and adduct are converted into the molecule's neutral mass, taking charge and multimers into account.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "All catalogue structures within ±20 ppm (parts per million) of that neutral mass become candidates for the query.",
+            "Because ppm is a relative error, a 300 Da (Dalton, a unit of molecular mass) molecule at ±20 ppm has a window of only about ±0.006 Da.",
+            "Many isomers share the exact same mass and therefore pass through the ±20 ppm window together.",
+            "Once mass narrows the catalogue to a shortlist, fragment peaks must separate the remaining isomers."
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "info",
+          "title": "Adducts and multimers",
+          "text": "The adduct is the ion carrying the charge, for example [M+H]+ (a molecule plus one proton). Multimers where two molecules pair up, such as [2M+H]+, are handled too."
+        },
+        {
+          "type": "viz",
+          "viz": "mass-window",
+          "span": "side",
+          "title": "Neutral mass and ±20 ppm window",
+          "props": {
+            "ppm": 20,
+            "precursorMz": 301.14,
+            "adduct": "[M+H]+"
+          },
+          "caption": "The candidate scatter is illustrative, while the ±20 ppm rule is from the report: all catalogue structures within ±20 ppm of the neutral mass become candidates."
+        }
+      ],
+      "notes": "Because ±20 ppm is so narrow, getting the adduct and neutral mass right is essential before any ranking happens."
+    },
+    {
+      "id": "s15",
+      "section": "background",
+      "layout": "standard",
+      "kicker": "BACKGROUND · 15",
+      "title": "The words you will need",
+      "lead": "Twelve core terms carry most of the report; the full glossary appears at the end of the deck.",
+      "blocks": [
+        {
+          "type": "glossary",
+          "terms": [
+            {
+              "term": "Tandem mass spectrum (MS/MS)",
+              "def": "A list of fragment m/z values and intensities recorded after breaking a charged molecule apart.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Precursor ion",
+              "def": "The intact, electrically charged molecule selected by m/z before collisions shatter it.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Adduct",
+              "def": "The ion carrying the charge on a molecule, such as [M+H]+ or the multimer [2M+H]+.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Neutral mass",
+              "def": "The molecule's uncharged mass, found from precursor m/z and adduct to narrow its formula.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "ppm",
+              "def": "Parts per million, a tiny relative mass tolerance; ±20 ppm on 300 Da is about ±0.006 Da.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Isomer",
+              "def": "A different chemical structure that shares the exact same molecular formula and mass.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "SMILES",
+              "def": "Simplified molecular-input line-entry system: text spelling out a molecule's 2D structure.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "InChIKey14",
+              "def": "The first 14 characters of a standard chemical key, encoding 2D connectivity without 3D shape.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "Candidate",
+              "def": "A catalogue structure whose neutral mass lies within ±20 ppm of the test molecule.",
+              "tag": "ranking"
+            },
+            {
+              "term": "Retrieval",
+              "def": "Collecting a shortlist of matching structures from a catalogue before ranking them.",
+              "tag": "ranking"
+            },
+            {
+              "term": "Ranker",
+              "def": "A machine learning model that orders candidate structures from most to least likely.",
+              "tag": "ranking"
+            },
+            {
+              "term": "MRR@25",
+              "def": "Mean reciprocal rank at 25: average of 1/rank for the true structure in the top 25, else 0.",
+              "tag": "metric"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "note",
+          "title": "Full glossary at the end",
+          "text": "If any term is still unclear as you continue, the closing glossary at the end of the deck repeats it with more detail."
+        }
+      ],
+      "notes": "With the assignment, rules, data, and vocabulary in place, Part 2 introduces the team's retrieval-and-ranking engine."
+    }
+  ]
+}

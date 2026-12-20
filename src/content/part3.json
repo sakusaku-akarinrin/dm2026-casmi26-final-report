@@ -1,0 +1,444 @@
+{
+  "slides": [
+    {
+      "id": "r01",
+      "section": "results",
+      "layout": "standard",
+      "kicker": "RESULTS · 01",
+      "title": "How to read the results",
+      "lead": "Not every number in the report measures the same thing. Three evaluation settings appear in the results, and their scores are not interchangeable.",
+      "blocks": [
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "Development score",
+              "text": "Local check on training molecules where the truth is almost always listed, measuring ranking not reach. Sets changed; compare only within one test."
+            },
+            {
+              "title": "Public leaderboard",
+              "text": "MRR@25 (a top-25 ranking score) on part of the hidden test set. One molecule moving from rank 2 to rank 1 can shift the score by several thousandths."
+            },
+            {
+              "title": "Private leaderboard",
+              "text": "The held-out part of the hidden test set used for final standings. Rerunning the exact same setup can still move this score by around 0.01."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "Do not mix settings",
+          "text": "Do not compare a development score with a leaderboard score, and do not trust a public difference much smaller than 0.01."
+        }
+      ],
+      "notes": "Unless stated otherwise, scores in Section III are MRR@25 on the public leaderboard. Catalogue reach means whether the true molecule is present in the candidate list at all. The report also uses 300-molecule held-out sets removed from training data before training."
+    },
+    {
+      "id": "r02",
+      "section": "results",
+      "layout": "split",
+      "kicker": "RESULTS · 02",
+      "title": "Progress Report 1: a small, honest gain",
+      "lead": "The first system gathered all structures within 20 ppm (parts per million) of the query's neutral mass and ranked them using LightGBM, a tree-based ranker, on eight mass features.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "The eight features used only mass error and measurement counts, with no fragment peak information.",
+            "On the same 500 development molecules, sorting by mass error alone scored 0.250 while LightGBM scored 0.256.",
+            "The 0.006 improvement was too small to be conclusive, because structures with the same mass look identical to these features.",
+            "The public leaderboard baseline scored 0.107, but it sorted test candidates by mass error only, so it does not measure LightGBM."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "results-bars",
+          "span": "side",
+          "title": "Progress Report 1 (Table I)",
+          "props": {
+            "unit": "MRR@25",
+            "max": 0.3,
+            "categories": [
+              "Mass error",
+              "LightGBM"
+            ],
+            "series": [
+              {
+                "name": "Development",
+                "values": [
+                  0.250,
+                  0.256
+                ]
+              }
+            ],
+            "reference": {
+              "label": "Public mass-error baseline",
+              "value": 0.107
+            },
+            "highlight": 1
+          },
+          "caption": "MRR@25 on 500 development molecules (Table I), shown next to the 0.107 public mass-error baseline."
+        }
+      ],
+      "notes": "This first submission established a clean control on the public leaderboard. The gap between 0.250 locally and 0.107 on the public leaderboard reflects the difference between local training molecules and the hidden test set."
+    },
+    {
+      "id": "r03",
+      "section": "results",
+      "layout": "split",
+      "kicker": "RESULTS · 03",
+      "title": "Progress Report 2: the catalogue doubles the score",
+      "lead": "The team replaced the eight mass features with 47 fragment features and expanded the candidate catalogue with external molecules from COCONUT and PubChem.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "With training structures only and 47 fragment features, a single model stack scored 0.138 on the public leaderboard.",
+            "Adding COCONUT, a public database of natural-product molecules, doubled the public score from 0.138 to 0.276.",
+            "Using five model stacks (ensembles of ranking models) instead of one raised the COCONUT score to 0.278, a gain of only 0.002.",
+            "Using PubChem (a general chemical database) alone scored 0.154 on the public leaderboard.",
+            "Adding PubChem on top of COCONUT lowered the score from 0.276 to 0.197, showing that off-domain candidates can hurt ranking."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "results-bars",
+          "span": "side",
+          "title": "Progress Report 2 (Table II)",
+          "props": {
+            "unit": "MRR@25",
+            "max": 0.32,
+            "categories": [
+              "Training only",
+              "+ COCONUT",
+              "+ COCONUT (5 stacks)",
+              "PubChem only",
+              "+ COCONUT and PubChem"
+            ],
+            "series": [
+              {
+                "name": "Public",
+                "values": [
+                  0.138,
+                  0.276,
+                  0.278,
+                  0.154,
+                  0.197
+                ]
+              }
+            ],
+            "highlight": 1
+          },
+          "caption": "Public leaderboard MRR@25 across candidate catalogues and model stack counts (Table II of the report)."
+        }
+      ],
+      "notes": "The largest jump came from catalogue reach, not from larger models. Adding PubChem introduced similar-mass molecules unlike the natural-product test set that the ranker had not been trained to reject."
+    },
+    {
+      "id": "r04",
+      "section": "results",
+      "layout": "split",
+      "kicker": "RESULTS · 04",
+      "title": "Final round: the engine standing alone",
+      "lead": "Adding LOTUS, a second public natural-product database, on top of COCONUT raised the team's standalone engine to its best public leaderboard score.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "With training structures plus COCONUT and LOTUS, the standalone engine reached 0.289 MRR@25 on the public leaderboard.",
+            "On the private leaderboard, the same standalone engine scored 0.237, and the extra LOTUS gain did not carry over.",
+            "By contrast, the earlier COCONUT gain held on the private leaderboard too, rising from 0.149 to 0.239.",
+            "More structures were not always better, as the PubChem result shows: extra molecules outside natural-product chemistry lowered scores."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "results-bars",
+          "span": "side",
+          "title": "Standalone engine (Table III)",
+          "props": {
+            "unit": "MRR@25",
+            "max": 0.35,
+            "categories": [
+              "Public",
+              "Private"
+            ],
+            "series": [
+              {
+                "name": "Engine alone",
+                "values": [
+                  0.289,
+                  0.237
+                ]
+              }
+            ]
+          },
+          "caption": "The team's engine alone with COCONUT and LOTUS (Table III of the report)."
+        }
+      ],
+      "notes": "On its own, the team's engine improved the public score from the 0.107 mass-only baseline to 0.289. Adding ChEBI and LIPID MAPS to COCONUT and LOTUS also lowered the public score to 0.272."
+    },
+    {
+      "id": "r05",
+      "section": "results",
+      "layout": "split",
+      "kicker": "RESULTS · 05",
+      "title": "Final round: the engine inside a public pipeline",
+      "lead": "A strong public pipeline scored 0.487. The team measured what happened when they removed its second candidate source, added their neural scorer, and put their engine into the empty slot.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Removing the second candidate source and adding the team's neural scorer lowered the public score from 0.487 to 0.376.",
+            "Putting the team's engine into the empty slot recovered 0.040 on the public leaderboard, lifting the score to 0.416.",
+            "Adding GLACIER (a model that reorders same-formula isomers by predicted spectra) added 0.013, reaching the final 0.429.",
+            "On the private leaderboard, the engine recovered most of the loss (0.322 to 0.350), and the final submission scored 0.339."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "results-bars",
+          "span": "side",
+          "title": "Final round configurations (Table III)",
+          "props": {
+            "unit": "MRR@25",
+            "max": 0.55,
+            "categories": [
+              "Engine alone",
+              "Pipeline unchanged",
+              "+ our scorer, slot empty",
+              "+ our engine",
+              "+ GLACIER (final)"
+            ],
+            "series": [
+              {
+                "name": "Public",
+                "values": [
+                  0.289,
+                  0.487,
+                  0.376,
+                  0.416,
+                  0.429
+                ]
+              },
+              {
+                "name": "Private",
+                "values": [
+                  0.237,
+                  0.358,
+                  0.322,
+                  0.350,
+                  0.339
+                ]
+              }
+            ],
+            "highlight": 4
+          },
+          "caption": "Public and private MRR@25 across the five final-round configurations (Table III of the report)."
+        }
+      ],
+      "notes": "The public pipeline is not the team's work; the 0.487 public (0.358 private) row is other people's pipeline unchanged. On the private leaderboard, the team's engine came close to the public candidate source it replaced (0.350 versus 0.358)."
+    },
+    {
+      "id": "r06",
+      "section": "results",
+      "layout": "standard",
+      "kicker": "RESULTS · 06",
+      "title": "The final table",
+      "lead": "Five configurations across two leaderboards. The highlighted last row is the team's final submission.",
+      "blocks": [
+        {
+          "type": "table",
+          "caption": "Final-round leaderboard results (MRR@25)",
+          "source": "Report, Table III",
+          "columns": [
+            "Configuration",
+            "Public",
+            "Private"
+          ],
+          "rows": [
+            [
+              "Our engine alone (COCONUT + LOTUS)",
+              "0.289",
+              "0.237"
+            ],
+            [
+              "Public pipeline, unchanged (not ours)",
+              "0.487",
+              "0.358"
+            ],
+            [
+              "Public pipeline + our scorer, engine slot empty",
+              "0.376",
+              "0.322"
+            ],
+            [
+              "+ our engine in the slot",
+              "0.416",
+              "0.350"
+            ],
+            [
+              "+ GLACIER ordering (final submission)",
+              "0.429",
+              "0.339"
+            ]
+          ],
+          "highlightRows": [
+            4
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "title": "Reading the table",
+          "text": "The final 0.429 is 0.053 above the same pipeline with that candidate source removed (0.376). Public and private scores differ for every stronger submission."
+        }
+      ],
+      "notes": "Row 2 is included only as a reference point and is not the team's own pipeline. Rows 4 and 5 build step by step on Row 3."
+    },
+    {
+      "id": "r07",
+      "section": "results",
+      "layout": "split",
+      "kicker": "RESULTS · 07",
+      "title": "The leaderboard drop: 0.429 public, 0.339 private",
+      "lead": "The final submission lost 1,311 places when the private leaderboard was revealed. The drop was not specific to the team's method.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "The unchanged public pipeline fell further, dropping from 0.487 on the public leaderboard to 0.358 on the private leaderboard.",
+            "Public forks the team ran fell from 0.455 to 0.479 on the public leaderboard down to about 0.35 on the private leaderboard.",
+            "The team's standalone engine fell less, for example from 0.278 to 0.241 for the five-stack COCONUT version.",
+            "All stronger submissions scored lower on the private leaderboard; only a few weak ones, like the train-only catalogue, rose slightly.",
+            "The order of large steps held: the natural-product catalogue, fragment features, and the engine in the pipeline all remained clear gains."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "noise-band",
+          "span": "side",
+          "title": "Public to private shift and rerun noise",
+          "props": {
+            "pairs": [
+              {
+                "label": "Final submission",
+                "public": 0.429,
+                "private": 0.339
+              },
+              {
+                "label": "Unchanged public pipeline",
+                "public": 0.487,
+                "private": 0.358
+              },
+              {
+                "label": "Standalone five-stack COCONUT",
+                "public": 0.278,
+                "private": 0.241
+              }
+            ],
+            "rerun": {
+              "a": 0.339,
+              "b": 0.343
+            }
+          },
+          "caption": "Rerunning the same configuration gave private scores of 0.339 and 0.343, so differences around 0.01 are close to the noise level."
+        }
+      ],
+      "notes": "The rerun difference (0.339 versus 0.343) likely came from GPU arithmetic, tie-breaking, and runtime-dependent steps in the pipeline. Because 0.01 is close to the noise level, the report cannot say that GLACIER made the final submission worse."
+    },
+    {
+      "id": "r08",
+      "section": "results",
+      "layout": "full",
+      "kicker": "RESULTS · 08",
+      "title": "The whole arc in one lane",
+      "lead": "Every large step survived the move to the private leaderboard. Small public differences did not.",
+      "blocks": [
+        {
+          "type": "viz",
+          "viz": "progress-arc",
+          "span": "full",
+          "title": "Milestones from baseline to final submission",
+          "props": {
+            "milestones": [
+              {
+                "label": "Mass-only baseline",
+                "score": "0.107",
+                "detail": "Public leaderboard, ordering by mass error only."
+              },
+              {
+                "label": "Progress Report 1",
+                "score": "0.256 dev",
+                "detail": "LightGBM with eight mass features on 500 development molecules; the public mass-only baseline was 0.107."
+              },
+              {
+                "label": "Progress Report 2",
+                "score": "0.276",
+                "detail": "COCONUT plus 47 fragment features; five stacks instead of one added only 0.002."
+              },
+              {
+                "label": "Engine alone",
+                "score": "0.289",
+                "detail": "Add LOTUS; the best standalone public score, 0.237 private."
+              },
+              {
+                "label": "Inside the pipeline",
+                "score": "0.416",
+                "detail": "Public pipeline plus the team's engine in the second candidate slot."
+              },
+              {
+                "label": "Final submission",
+                "score": "0.429 / 0.339",
+                "detail": "Add GLACIER ordering; public and private final scores."
+              }
+            ]
+          },
+          "caption": "The LOTUS gain (about 0.013 public) and the GLACIER gain (about 0.013 public) did not hold on the private leaderboard."
+        }
+      ],
+      "notes": "The 0.256 figure from Progress Report 1 is a local development score on 500 training molecules and is not directly comparable with the leaderboard scores."
+    },
+    {
+      "id": "r09",
+      "section": "results",
+      "layout": "split",
+      "kicker": "RESULTS · 09",
+      "title": "What MRR@25 does and does not mean",
+      "lead": "MRR@25 (mean reciprocal rank at 25) is an average of per-molecule scores, not an accuracy rate.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "A molecule whose correct structure is absent from the top 25 contributes zero to the average.",
+            "Rank 1 contributes 1.0, rank 2 contributes 0.5, and rank 25 contributes 0.04 (1 divided by the rank), so the metric is dominated by rank 1.",
+            "A score of 0.429 does not mean 42.9% of molecules were solved, because lower ranks still add partial credit.",
+            "The public and private gap shows how noisy a partial test set can be, where one molecule moving from rank 2 to rank 1 shifts the score.",
+            "The report concludes that decisions should follow only differences clearly larger than the noise or confirmed on a held-out set."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "mrr-explorer",
+          "span": "side",
+          "title": "MRR@25 explorer",
+          "props": {
+            "samples": [
+              1,
+              1,
+              2,
+              4,
+              8,
+              25,
+              0,
+              0
+            ]
+          },
+          "caption": "An illustrative eight-query example (0 means absent from the top 25); change the ranks to see the average move."
+        }
+      ],
+      "notes": "Placing the right structure second instead of first halves its score from 1.0 to 0.5. That is why changes that mainly reorder ranks 2 to 25 have little effect on MRR@25."
+    }
+  ]
+}

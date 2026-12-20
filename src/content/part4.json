@@ -1,0 +1,991 @@
+{
+  "slides": [
+    {
+      "id": "d01",
+      "section": "discussion",
+      "layout": "standard",
+      "kicker": "DISCUSSION · 01",
+      "title": "What actually moved the score",
+      "lead": "Five main levers and several small tuning changes were measured. The biggest gains came from better candidate structures and better fragment evidence, not bigger models.",
+      "blocks": [
+        {
+          "type": "table",
+          "caption": "Measured levers, mixed development and leaderboard evidence",
+          "source": "Report, Tables II and III and Section IV-C",
+          "columns": [
+            "Lever",
+            "Measured effect",
+            "Where"
+          ],
+          "rows": [
+            [
+              "Candidate catalogue (COCONUT)",
+              "0.138 to 0.276 public",
+              "Table II"
+            ],
+            [
+              "47 fragment features",
+              "0.237 to 0.726 development",
+              "Section IV-C"
+            ],
+            [
+              "Engine in the pipeline slot",
+              "+0.040 public",
+              "Table III"
+            ],
+            [
+              "GLACIER ordering",
+              "+0.013 public, no gain private",
+              "Table III, Section IV-D"
+            ],
+            [
+              "Five model stacks",
+              "+0.002 public",
+              "Table II"
+            ],
+            [
+              "Deeper boosting, blends, rescue rules",
+              "about 0.01 or less each",
+              "Section IV-C"
+            ]
+          ],
+          "highlightRows": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "Read the two settings separately",
+          "text": "Development scores and leaderboard scores measure different things. Local development tests ranking when the true structure is almost always listed, while the leaderboard also tests reach."
+        }
+      ],
+      "notes": "This table pulls together the measured gains from Tables II and III and Section IV-C. Most improvements targeted either reach (whether the true molecule is in the catalogue) or isomer discrimination (telling apart same-formula structures)."
+    },
+    {
+      "id": "d02",
+      "section": "discussion",
+      "layout": "split",
+      "kicker": "DISCUSSION · 02",
+      "title": "A 2,400 ppm bug hid in a shipped column",
+      "lead": "Data exploration caught an error in precursor_error_ppm, the training column measuring how closely a molecule's measured mass matches its labelled structure and adduct (charge carrier).",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "52,460 training spectra (2.07% of the 2,539,608-row file) had wrong values in the shipped precursor_error_ppm column.",
+            "Example: a formate adduct written [M+CH2O2]- was computed with one hydrogen too many, giving about 2,400 ppm instead of about 1.3 ppm.",
+            "Organisers removed test spectra with inconsistent masses, so filtering training rows at 20 ppm (parts per million) looked like a natural clean-up.",
+            "At that 20 ppm threshold, 44% of the flagged rows would actually have been good spectra and would have been thrown away.",
+            "The team recomputed the error from the molecular formula and normalised adduct so a 20 ppm filter keeps them; leaderboard impact was not measured."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "precursor-fix",
+          "span": "side",
+          "title": "Shipped vs. recomputed precursor error",
+          "props": {
+            "flaggedRows": 52460,
+            "flaggedPct": 2.07,
+            "goodAt20ppmPct": 44,
+            "wrongPpm": 2400,
+            "rightPpm": 1.3
+          },
+          "caption": "Toggle shipped vs. recomputed error; the dot grid shows the 2.07% share. A 20 ppm filter would have discarded good spectra; leaderboard impact was not measured."
+        }
+      ],
+      "notes": "Parts per million (ppm) measures tiny relative mass differences. Recomputing the precursor error from the molecular formula and normalised adduct prevented a 20 ppm cleaning filter from discarding tens of thousands of valid training spectra."
+    },
+    {
+      "id": "d03",
+      "section": "discussion",
+      "layout": "standard",
+      "kicker": "DISCUSSION · 03",
+      "title": "Preprocessing: three changes, no gain",
+      "lead": "After auditing the visible test data, the team tested three spectrum-cleaning tweaks on a 300-molecule held-out set and stopped when none of them helped.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Visible test audit: every molecule had mass-window candidates, every adduct was known, and the two main adducts matched training peak counts.",
+            "That audit showed the public pipeline handled the test format properly, giving no reason to alter how test spectra were cleaned.",
+            "Three tweaks were tested on a 300-molecule held-out set: a higher intensity floor, a larger peak cap (224 instead of 128), and linear intensities.",
+            "None gave a clear gain, and linear intensities (replacing square-root scaling) scored slightly worse because large peaks dominated small ones.",
+            "Training only on Enveda timsTOF spectra dropped the leaderboard by 0.057: fewer structures hurt reach more than the closer instrument match helped."
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "info",
+          "title": "Why the team stopped tuning preprocessing",
+          "text": "These changes only alter which peaks are kept, not how peaks are matched to candidate structures, and they add no missing candidates."
+        }
+      ],
+      "notes": "Earlier, square-rooting peak intensities and converting every structure to InChIKey14 (so different SMILES spellings still match) had already solved the main formatting issues. Because visible test spectra are stand-ins for the hidden ones, the audit only confirmed format handling."
+    },
+    {
+      "id": "d04",
+      "section": "discussion",
+      "layout": "split",
+      "kicker": "DISCUSSION · 04",
+      "title": "The catalogue lesson: chemistry must match the test",
+      "lead": "More candidate structures are not always better. The right structures are, and the ranker needs to train on the same kind of candidates it sees at test time.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Training structures alone scored 0.138 public; adding COCONUT doubled this to 0.276, and that gain held on the private board (0.149 to 0.239).",
+            "Adding LOTUS, a second natural-product database, raised the standalone public score to 0.289, though it did not raise the private score.",
+            "Adding PubChem (a general chemical database) to COCONUT dropped the public score from 0.276 to 0.197.",
+            "Adding the metabolite databases ChEBI and LIPID MAPS to COCONUT and LOTUS lowered the public score from 0.289 to 0.272.",
+            "Mismatched databases added same-mass distractors unlike the test chemistry that the ranker had never seen in training."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "results-bars",
+          "span": "side",
+          "title": "Standalone catalogue variants (public)",
+          "props": {
+            "unit": "MRR@25",
+            "max": 0.32,
+            "categories": [
+              "Training only",
+              "+ COCONUT",
+              "+ LOTUS (standalone best)",
+              "+ PubChem (with COCONUT)",
+              "ChEBI + LIPID MAPS (with C + L)"
+            ],
+            "series": [
+              {
+                "name": "Public",
+                "values": [
+                  0.138,
+                  0.276,
+                  0.289,
+                  0.197,
+                  0.272
+                ]
+              }
+            ],
+            "highlight": 2
+          },
+          "caption": "Public leaderboard MRR@25 for standalone catalogue variants. Natural-product libraries helped; general and metabolite libraries added unfamiliar distractors."
+        }
+      ],
+      "notes": "A molecule whose correct structure is missing from the catalogue always scores zero. Adding natural-product structures raised reach without flooding mass windows with unrelated synthetic or lipid structures."
+    },
+    {
+      "id": "d05",
+      "section": "discussion",
+      "layout": "split",
+      "kicker": "DISCUSSION · 05",
+      "title": "Features paid; bigger models did not",
+      "lead": "Replacing eight mass features with 47 fragment features targeted isomer discrimination (telling apart same-formula structures), and it worked. Heavier models added little.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Breaking one or two bonds per candidate graph gave each isomer its own predicted fragments, lifting development MRR@25 from 0.237 to 0.726.",
+            "Five stacks instead of one added only 0.002 public; deeper boosting, blends, and rescue rules for empty outputs added about 0.01 or less each.",
+            "The team also tried a 7.55M-parameter transformer (a neural sequence model) generating SMILES via formula-constrained beam search.",
+            "141 of 300 queries received a candidate with the right formula, but 0 of 150 unseen molecules received the correct structure.",
+            "Training loss stalled at 0.726 nats per token, suggesting it learned valid SMILES syntax rather than how fragment peaks dictate atom bonds."
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "title": "Why model size hit a wall",
+          "text": "Models built on the same features cannot add evidence that the features lack. Since MRR@25 is dominated by rank 1, tweaks that mostly shuffle ranks 2 to 25 barely move the score."
+        },
+        {
+          "type": "viz",
+          "viz": "transformer-viz",
+          "span": "side",
+          "title": "Direct SMILES generation experiment",
+          "props": {
+            "params": 7550000,
+            "queries": 300,
+            "rightFormula": 141,
+            "unseen": 150,
+            "correctUnseen": 0,
+            "loss": 0.726
+          },
+          "caption": "The formula constraint did most of the work; none of the 150 unseen molecules got the right structure, so the team returned to retrieval."
+        }
+      ],
+      "notes": "Beam search keeps several top partial SMILES strings as the model generates characters step by step. Nats per token measures prediction uncertainty during training. Connecting atoms correctly is the same isomer problem that limits retrieval, so with a small compute budget the team returned to retrieval."
+    },
+    {
+      "id": "d06",
+      "section": "discussion",
+      "layout": "split",
+      "kicker": "DISCUSSION · 06",
+      "title": "The costly mistake: optimising a score that missed the task",
+      "lead": "The early local development set almost always contained the correct structure, so it measured ranking quality inside the catalogue but not whether the catalogue had the answer.",
+      "blocks": [
+        {
+          "type": "bullets",
+          "items": [
+            "Weeks of work pushed the local development score from 0.80 to 0.89 without producing any leaderboard gain.",
+            "The exact same ranker that scored 0.856 on the local development set scored only 0.138 on the public leaderboard.",
+            "Later, the team built held-out sets where some true structures were missing from the catalogue and treated their gains only as upper bounds.",
+            "GLACIER reordering gained 0.035 on such an optimistic set, only 0.013 on the public leaderboard, and no gain on the private leaderboard."
+          ]
+        },
+        {
+          "type": "viz",
+          "viz": "optimism-trap",
+          "span": "side",
+          "title": "Local optimism vs. real leaderboards",
+          "props": {
+            "local": 0.856,
+            "leaderboard": 0.138,
+            "gains": [
+              {
+                "label": "Optimistic local set",
+                "value": 0.035
+              },
+              {
+                "label": "Public leaderboard",
+                "value": 0.013
+              },
+              {
+                "label": "Private leaderboard",
+                "value": 0.0
+              }
+            ]
+          },
+          "caption": "Local sets that always contain the truth measure ranking only, not reach. Toggle tabs to compare the 0.856 vs. 0.138 gap and GLACIER gains."
+        }
+      ],
+      "notes": "GLACIER is a published model that predicts a spectrum from a candidate structure to reorder same-formula isomers. Treating local gains as upper bounds kept expectations grounded when moving to hidden test spectra."
+    },
+    {
+      "id": "d07",
+      "section": "discussion",
+      "layout": "standard",
+      "kicker": "DISCUSSION · 07",
+      "title": "Integration failures that looked like results",
+      "lead": "Placing the engine inside the public pipeline exposed bugs that returned plausible but invalid scores. Each failure taught an operational rule for hidden-test reruns.",
+      "blocks": [
+        {
+          "type": "table",
+          "caption": "Silent failures and what they taught",
+          "source": "Report, Section IV-E",
+          "columns": [
+            "Failure",
+            "Score",
+            "Lesson"
+          ],
+          "rows": [
+            [
+              "Scorer silently failed (mismatched config)",
+              "0.484 (fallback to public scorer)",
+              "A silent fallback is worse than a crash."
+            ],
+            [
+              "PubChem channel at test, not at training",
+              "0.259",
+              "Train and test must see the same candidates."
+            ],
+            [
+              "Reused files from visible test molecules",
+              "0.087",
+              "Rebuild every submission from raw test data."
+            ],
+            [
+              "Hard-coded paths or the 9-hour limit",
+              "Failed runs",
+              "Package paths and respect the runtime cap."
+            ]
+          ],
+          "highlightRows": [
+            0
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "Three rules for code-competition reruns",
+          "text": "Every submission must be rebuilt from the raw test data, training and prediction must see the same candidates, and a silent fallback is worse than a crash."
+        }
+      ],
+      "notes": "In a Kaggle code competition, the submitted notebook is rerun offline on hidden test spectra. Reusing precomputed files from visible test stand-ins broke on the hidden set (0.087), while a silent config mismatch masked itself by falling back to the public scorer (0.484)."
+    },
+    {
+      "id": "d08",
+      "section": "discussion",
+      "layout": "standard",
+      "kicker": "DISCUSSION · 08",
+      "title": "Public and private: the same story, lower numbers",
+      "lead": "All of the team's stronger submissions scored lower on the private leaderboard. Only a few weak runs, such as the training-only catalogue, rose slightly.",
+      "blocks": [
+        {
+          "type": "table",
+          "caption": "Public and private scores",
+          "source": "Report, Section IV-F",
+          "columns": [
+            "Configuration",
+            "Public",
+            "Private"
+          ],
+          "rows": [
+            [
+              "Final submission",
+              "0.429",
+              "0.339"
+            ],
+            [
+              "Public pipeline, unchanged",
+              "0.487",
+              "0.358"
+            ],
+            [
+              "Public forks the team ran",
+              "0.455 to 0.479",
+              "about 0.35"
+            ],
+            [
+              "Standalone five-stack COCONUT",
+              "0.278",
+              "0.241"
+            ]
+          ],
+          "highlightRows": [
+            0
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Large steps kept their order: natural-product catalogues, fragment features, and placing the engine in the pipeline all stayed clear gains.",
+            "Small public gains did not hold: both LOTUS and GLACIER added about 0.013 on the public board, yet disappeared on the private board.",
+            "Rerunning the same setup gave 0.339 and 0.343 private (GPU arithmetic, tie-breaking, runtime steps), putting noise near 0.01 even there.",
+            "Public scores use part of the test set, where one rank-2 to rank-1 move shifts MRR by thousandths; the report cannot call GLACIER harmful."
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "How to judge future changes",
+          "text": "Future decisions should follow only differences clearly larger than this roughly 0.01 noise level or confirmed on a held-out set."
+        }
+      ],
+      "notes": "The drop from 0.429 public to 0.339 private was not specific to the team's engine: the unchanged public pipeline fell further (0.487 to 0.358), while the standalone five-stack COCONUT engine fell less (0.278 to 0.241)."
+    },
+    {
+      "id": "d09",
+      "section": "discussion",
+      "layout": "standard",
+      "kicker": "DISCUSSION · 09",
+      "title": "What the project teaches about doing data mining",
+      "lead": "Six practical lessons from this competition that generalise to other machine learning and data mining projects.",
+      "blocks": [
+        {
+          "type": "terms",
+          "items": [
+            {
+              "term": "1. Evaluation design is part of the method",
+              "def": "A local set that always contains the answer measures ranking only, not whether the system can reach the truth."
+            },
+            {
+              "term": "2. Reach comes first",
+              "def": "A missing structure scores zero no matter how strong the ranker is; check coverage before tuning models."
+            },
+            {
+              "term": "3. Candidate chemistry must match the test",
+              "def": "Bigger catalogues are not always better; unrelated databases add mass-matching distractors that hurt ranking."
+            },
+            {
+              "term": "4. Models cannot invent missing evidence",
+              "def": "The 47 fragment features drove isomer separation; deeper boosting, extra stacks, and blends added very little."
+            },
+            {
+              "term": "5. Silent failures look like results",
+              "def": "A mismatched config or stale test file can return a plausible score; a hard crash is safer than a silent fallback."
+            },
+            {
+              "term": "6. Small public differences are noise",
+              "def": "Public scores reflect a small test slice; trust held-out evidence and gains clearly larger than roughly 0.01."
+            }
+          ]
+        }
+      ],
+      "notes": "All six lessons follow directly from measured outcomes in Sections III and IV. Good data mining relies as much on honest evaluation and domain-matched data as on model architecture."
+    },
+    {
+      "id": "l01",
+      "section": "limits",
+      "layout": "split",
+      "kicker": "LIMITS & FUTURE · 01",
+      "title": "Three limitations",
+      "lead": "The report is explicit about what this retrieval-and-ranking system cannot do.",
+      "blocks": [
+        {
+          "type": "terms",
+          "items": [
+            {
+              "term": "Candidate reach",
+              "def": "The system can only return structures already in its catalogues, so it cannot identify a molecule missing from them."
+            },
+            {
+              "term": "Isomers",
+              "def": "Structures sharing one molecular formula remain hard to separate, limiting how often the true answer reaches rank 1."
+            },
+            {
+              "term": "Runtime",
+              "def": "The full pipeline used about five of the nine permitted hours, which restricts how much more can be added."
+            }
+          ]
+        },
+        {
+          "type": "stats",
+          "span": "side",
+          "items": [
+            {
+              "value": "3",
+              "label": "Limitations",
+              "note": "reach, isomers, and runtime"
+            },
+            {
+              "value": "~5 h 12 m",
+              "label": "Of 9 h used",
+              "note": "full offline pipeline run"
+            },
+            {
+              "value": "25",
+              "label": "Candidates max",
+              "note": "ranked SMILES per molecule"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "span": "side",
+          "tone": "note",
+          "title": "Scope of the engine",
+          "text": "The engine is a strong ranker inside the reachable catalogue, not a generator of new structures."
+        }
+      ],
+      "notes": "These three limitations come directly from Section V-A of the report. Because Kaggle reruns the notebook offline under a strict 9-hour cap, every new stage must earn both its accuracy gain and its clock time."
+    },
+    {
+      "id": "l02",
+      "section": "limits",
+      "layout": "standard",
+      "kicker": "LIMITS & FUTURE · 02",
+      "title": "What the team would do next",
+      "lead": "Four directions from the report, all aimed directly at the two bottlenecks, honest evaluation, and the runtime cap.",
+      "blocks": [
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "Use realistic held-out sets early",
+              "text": "Use larger held-out sets where some correct structures are absent from the catalogue as the main local measure from the start."
+            },
+            {
+              "title": "Expand natural-product coverage",
+              "text": "Grow the catalogue with further natural-product sources and their close analogues instead of general chemical databases."
+            },
+            {
+              "title": "Improve isomer separation",
+              "text": "Train a stronger model that predicts spectra from structures using data collected close to the test instrument."
+            },
+            {
+              "title": "Replace and measure public pieces",
+              "text": "Replace more of the public pipeline components with the team's own and measure the contribution of each one separately."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "key",
+          "title": "Honest priorities",
+          "text": "The report's future work is clear about the real cost: better evaluation and better chemistry, not just more model capacity."
+        }
+      ],
+      "notes": "Each item in Section V-B directly targets a weakness observed during the competition: optimistic local validation, unreachable test structures, same-formula isomers, and shared credit inside the public pipeline."
+    },
+    {
+      "id": "l03",
+      "section": "limits",
+      "layout": "statement",
+      "kicker": "LIMITS & FUTURE · 03",
+      "title": "The verdict",
+      "lead": "The team improved its own methods from a mass-only baseline of 0.107 to 0.289, and the final combined pipeline reached 0.429 public and 0.339 private. The work is limited by reach, isomers, and runtime.",
+      "blocks": [
+        {
+          "type": "quote",
+          "text": "The largest gains of our own engine came from adding relevant natural-product structures and fragment-based evidence, rather than from larger models.",
+          "cite": "Report, Section V"
+        },
+        {
+          "type": "stats",
+          "items": [
+            {
+              "value": "0.429",
+              "label": "Public final",
+              "note": "combined pipeline MRR@25"
+            },
+            {
+              "value": "0.339",
+              "label": "Private final",
+              "note": "final private leaderboard"
+            },
+            {
+              "value": "0.289",
+              "label": "Engine alone",
+              "note": "up from 0.107 mass-only baseline"
+            }
+          ]
+        }
+      ],
+      "notes": "The quote is copied directly from Section V of the report. On the private leaderboard, the standalone engine with COCONUT and LOTUS scored 0.237."
+    },
+    {
+      "id": "c01",
+      "section": "closing",
+      "layout": "standard",
+      "kicker": "CLOSE · 01",
+      "title": "Who did what",
+      "lead": "All four authors contributed equally to design, analysis, implementation, presentation materials, and the report. Each also had one main focus.",
+      "blocks": [
+        {
+          "type": "contributors",
+          "items": [
+            {
+              "name": "Erik Andreasson",
+              "share": "25%",
+              "focus": "Data exploration, cleaning, and report writing"
+            },
+            {
+              "name": "Napon Jirapakatawee",
+              "share": "25%",
+              "focus": "Running experiments and video editing"
+            },
+            {
+              "name": "Diana Hudani Kisyono",
+              "share": "25%",
+              "focus": "Feature engineering"
+            },
+            {
+              "name": "Plum Kaekeengam",
+              "share": "25%",
+              "focus": "Data exploration and feature importance"
+            }
+          ]
+        }
+      ],
+      "notes": "Affiliations from the report: Erik Andreasson (Chalmers University of Technology and exchange student at National Tsing Hua University); Napon Jirapakatawee, Diana Hudani Kisyono, and Plum Kaekeengam (National Tsing Hua University)."
+    },
+    {
+      "id": "c02",
+      "section": "closing",
+      "layout": "standard",
+      "kicker": "CLOSE · 02",
+      "title": "Five things to remember",
+      "lead": "If you forget everything else from the report, keep these five points.",
+      "blocks": [
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "Retrieve by mass, rank by fragments",
+              "text": "The task is retrieval and ranking: find plausible structures by mass, then rank them by how well their fragments explain the peaks."
+            },
+            {
+              "title": "Two bottlenecks govern the score",
+              "text": "Catalogue reach and same-formula isomers are the two bottlenecks that limit every submission."
+            },
+            {
+              "title": "Catalogue chemistry must match the test",
+              "text": "The candidate catalogue was the largest single gain, and its chemistry had to match the natural-product test set."
+            },
+            {
+              "title": "Features beat bigger models",
+              "text": "The 47 fragment features did the real work of separating isomers; bigger models and extra stacks added little."
+            },
+            {
+              "title": "Trust held-out evidence and big effects",
+              "text": "Trust realistic held-out evaluations and large gains; small public leaderboard differences near 0.01 are noise."
+            }
+          ]
+        }
+      ],
+      "notes": "These five takeaways capture the entire report from the competition setup through the final private-leaderboard reflection."
+    },
+    {
+      "id": "c03",
+      "section": "closing",
+      "layout": "standard",
+      "kicker": "CLOSE · 03",
+      "title": "Glossary: A to F",
+      "lead": "Plain-English definitions for the terms used in this deck (A to F). Filter by keyword or category.",
+      "blocks": [
+        {
+          "type": "glossary",
+          "terms": [
+            {
+              "term": "Adduct",
+              "def": "The charged ion attached to a molecule during measurement, such as [M+H]+, needed to find its neutral mass.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Base peak",
+              "def": "The tallest (most intense) peak in a spectrum, used as the 100% reference when filtering out tiny peaks.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Candidate",
+              "def": "One possible 2D chemical structure retrieved from the catalogue whose neutral mass matches the query.",
+              "tag": "ranking"
+            },
+            {
+              "term": "Catalogue",
+              "def": "The master list of known molecules (training structures plus natural-product databases) searched for candidates.",
+              "tag": "ranking"
+            },
+            {
+              "term": "Collision energy",
+              "def": "The energy used to smash a precursor ion into fragments inside a mass spectrometer, shaping which peaks appear.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Development score",
+              "def": "A local MRR@25 score on training molecules where the answer is almost always listed, measuring ranking not reach.",
+              "tag": "evaluation"
+            },
+            {
+              "term": "Molecular fingerprint",
+              "def": "A compact numeric summary of a molecule's chemical substructures, predicted from a spectrum by a neural network.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "Fragment profile",
+              "def": "The predicted set of piece masses a candidate molecule can form by cutting one or two of 24 selected bonds.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "IDF (inverse document frequency)",
+              "def": "A text-mining weight that lowers the influence of common fragment peaks shared by many different spectra.",
+              "tag": "ranking"
+            }
+          ]
+        }
+      ],
+      "notes": "Part 1 of the three-slide glossary covering key terms from A to F."
+    },
+    {
+      "id": "c04",
+      "section": "closing",
+      "layout": "standard",
+      "kicker": "CLOSE · 04",
+      "title": "Glossary: G to M",
+      "lead": "Plain-English definitions for the terms used in this deck (G to M). Filter by keyword or category.",
+      "blocks": [
+        {
+          "type": "glossary",
+          "terms": [
+            {
+              "term": "InChIKey14",
+              "def": "The first 14 characters of an International Chemical Identifier, encoding atom connectivity while ignoring 3D shape.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "Isomer",
+              "def": "A different chemical structure with the exact same molecular formula and mass, differing only in how atoms connect.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "LambdaRank",
+              "def": "A training objective that teaches a model the right order of candidates within one query instead of absolute scores.",
+              "tag": "ranking"
+            },
+            {
+              "term": "Learning to rank",
+              "def": "A machine learning setup that orders a list of candidates for a query so the relevant item appears near the top.",
+              "tag": "ranking"
+            },
+            {
+              "term": "LightGBM",
+              "def": "A fast gradient-boosted decision tree library used by the team's engine to score and rank candidate structures.",
+              "tag": "ranking"
+            },
+            {
+              "term": "MRR@25",
+              "def": "Mean reciprocal rank at 25: the true answer earns 1/r at rank r up to 25, and zero if missing from the top 25.",
+              "tag": "evaluation"
+            },
+            {
+              "term": "ms_entropy",
+              "def": "A software package used in spectrum cleaning to enforce a minimum 0.04 Da spacing between neighbouring peaks.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Multimer",
+              "def": "Two or more copies of a molecule bound in one ion, such as [2M+H]+, accounted for when computing neutral mass.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Neutral mass",
+              "def": "The exact mass of an uncharged molecule, computed from its measured precursor m/z and its adduct.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "ppm",
+              "def": "Parts per million: a tiny relative mass-error unit. Catalogue structures within plus or minus 20 ppm match a query.",
+              "tag": "spectrometry"
+            }
+          ]
+        }
+      ],
+      "notes": "Part 2 of the three-slide glossary covering key terms from G to M."
+    },
+    {
+      "id": "c05",
+      "section": "closing",
+      "layout": "standard",
+      "kicker": "CLOSE · 05",
+      "title": "Glossary: N to Z",
+      "lead": "Plain-English definitions for the terms used in this deck (N to Z). Filter by keyword or category.",
+      "blocks": [
+        {
+          "type": "glossary",
+          "terms": [
+            {
+              "term": "Precursor",
+              "def": "The intact charged molecule selected by its mass-to-charge ratio (m/z) right before collisions break it apart.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Public and private leaderboard",
+              "def": "Two hidden test slices: public scores show during the contest, while private scores decide the final standings.",
+              "tag": "evaluation"
+            },
+            {
+              "term": "Ranker",
+              "def": "A model that orders candidate structures from most to least likely based on how well they explain the spectrum.",
+              "tag": "ranking"
+            },
+            {
+              "term": "RDKit",
+              "def": "An open-source chemistry toolkit (version 2026.03.3 here) used to canonicalise SMILES strings and compute masses.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "Reciprocal rank fusion (RRF)",
+              "def": "A rule that merges ranked lists using only item positions, avoiding the need for scores on the same scale.",
+              "tag": "ranking"
+            },
+            {
+              "term": "SMILES",
+              "def": "Simplified molecular-input line-entry system: a single line of text that spells out a molecule's 2D structure.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "Tandem mass spectrum (MS/MS)",
+              "def": "A list of fragment peak masses and intensities recorded after selecting and breaking apart a precursor ion.",
+              "tag": "spectrometry"
+            },
+            {
+              "term": "Tautomer",
+              "def": "A rapid rearrangement of hydrogen atoms and double bonds in a molecule, normalised by organiser rules before scoring.",
+              "tag": "chemistry"
+            },
+            {
+              "term": "timsTOF",
+              "def": "The mass spectrometer type used for all 1.15 million Enveda-180 training spectra, producing dense peak lists.",
+              "tag": "spectrometry"
+            }
+          ]
+        }
+      ],
+      "notes": "Part 3 of the three-slide glossary covering key terms from N to Z."
+    },
+    {
+      "id": "c06",
+      "section": "closing",
+      "layout": "standard",
+      "kicker": "CLOSE · 06",
+      "title": "Check yourself",
+      "lead": "Seven questions from the report. Click an answer to see why it is right or wrong.",
+      "blocks": [
+        {
+          "type": "quiz",
+          "questions": [
+            {
+              "q": "What does MRR@25 reward most?",
+              "options": [
+                "Rank 1",
+                "Rank 2",
+                "Any rank up to 25",
+                "The molecular mass"
+              ],
+              "answer": 0,
+              "explain": "Rank 1 earns 1.0; rank 2 earns 0.5; rank 25 earns 0.04."
+            },
+            {
+              "q": "Why did adding COCONUT roughly double the score?",
+              "options": [
+                "It trained a bigger model",
+                "More correct structures became reachable",
+                "It kept more peaks",
+                "It shortened the runtime"
+              ],
+              "answer": 1,
+              "explain": "A structure that is missing from the catalogue always scores zero."
+            },
+            {
+              "q": "On the 300-molecule held-out set, what share of wrong rank-1 answers had the correct structure's formula?",
+              "options": [
+                "7.6%",
+                "44%",
+                "92.4%",
+                "100%"
+              ],
+              "answer": 2,
+              "explain": "Most wrong leaders were isomers, so mass alone could not separate them."
+            },
+            {
+              "q": "What does the team's engine do?",
+              "options": [
+                "Generates molecules from scratch",
+                "Ranks candidates by fragment evidence",
+                "Only predicts the molecular formula",
+                "Looks up structures online"
+              ],
+              "answer": 1,
+              "explain": "It retrieves mass matches, then ranks them with 47 fragment features and 25 models."
+            },
+            {
+              "q": "Which catalogue change lowered the public score?",
+              "options": [
+                "Adding COCONUT",
+                "Adding LOTUS",
+                "Adding PubChem to COCONUT",
+                "Using 47 features"
+              ],
+              "answer": 2,
+              "explain": "PubChem lowered COCONUT from 0.276 to 0.197; its chemistry did not match the test set."
+            },
+            {
+              "q": "Where did the team's engine sit in the final submission?",
+              "options": [
+                "It was the only candidate source",
+                "It was one of two candidate sources inside a public pipeline",
+                "It was a post-processing rule only",
+                "It was training data only"
+              ],
+              "answer": 1,
+              "explain": "It replaced the second candidate source; the public main source stayed."
+            },
+            {
+              "q": "The 7.55M-parameter spectrum-to-SMILES transformer got how many unseen molecules right?",
+              "options": [
+                "0 of 150",
+                "141 of 150",
+                "75 of 150",
+                "150 of 150"
+              ],
+              "answer": 0,
+              "explain": "It got the formula right for 141 of 300 queries, but no unseen structure was correct."
+            }
+          ]
+        }
+      ],
+      "notes": "All seven questions test core facts and numbers directly stated in the report."
+    },
+    {
+      "id": "c07",
+      "section": "closing",
+      "layout": "standard",
+      "kicker": "CLOSE · 07",
+      "title": "References",
+      "lead": "The eleven sources cited by the report, numbered 1 to 11.",
+      "blocks": [
+        {
+          "type": "references",
+          "items": [
+            {
+              "id": 1,
+              "text": "D. Healey, C. Krettler, T. Kind, M. Killian, S. Drake, E. DeBloois, I. Lightheart, Y. Gadiya, P. Simpson, D. Domingo-Fernandez, V. Colluru, A. Allen, W. Reade, and A. Oldacre, \"Enveda CASMI 2026 - Molecule ID from mass spectra,\" Kaggle, 2026. [Online]. Available: https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra"
+            },
+            {
+              "id": 2,
+              "text": "E. L. Schymanski and S. Neumann, \"The Critical Assessment of Small Molecule Identification (CASMI): Challenges and solutions,\" Metabolites, vol. 3, no. 3, pp. 517-538, 2013."
+            },
+            {
+              "id": 3,
+              "text": "S. R. Heller, A. McNaught, I. Pletnev, S. Stein, and D. Tchekhovskoi, \"InChI, the IUPAC International Chemical Identifier,\" J. Cheminformatics, vol. 7, art. 23, 2015."
+            },
+            {
+              "id": 4,
+              "text": "Enveda, \"Enveda is launching the next AlphaFold contest. This time to solve the structures of 90% of biological molecules that no one can identify,\" Business Wire press release, Sep. 15, 2026."
+            },
+            {
+              "id": 5,
+              "text": "V. Chandrasekhar et al., \"COCONUT 2.0: A comprehensive overhaul and curation of the collection of open natural products database,\" Nucleic Acids Res., vol. 53, no. D1, pp. D634-D643, 2025."
+            },
+            {
+              "id": 6,
+              "text": "A. Rutz et al., \"The LOTUS initiative for open knowledge management in natural products research,\" eLife, vol. 11, art. e70780, 2022."
+            },
+            {
+              "id": 7,
+              "text": "G. Ke et al., \"LightGBM: A highly efficient gradient boosting decision tree,\" in Adv. Neural Inf. Process. Syst., 2017, pp. 3146-3154."
+            },
+            {
+              "id": 8,
+              "text": "guhongbin, \"casmi26-v589-alex0484-extlib,\" Kaggle notebook, 2026. [Online]. Available: https://www.kaggle.com/code/guhongbin/casmi26-v589-alex0484-extlib"
+            },
+            {
+              "id": 9,
+              "text": "G. V. Cormack, C. L. A. Clarke, and S. Büttcher, \"Reciprocal rank fusion outperforms Condorcet and individual rank learning methods,\" in Proc. ACM SIGIR, 2009, pp. 758-759."
+            },
+            {
+              "id": 10,
+              "text": "R.-X. Wang, R. Wang, and C. W. Coley, \"GLACIER: Rethinking mass spectrum prediction as an object detection problem,\" in Adv. Neural Inf. Process. Syst., 2026, arXiv:2606.29161."
+            },
+            {
+              "id": 11,
+              "text": "S. Kim et al., \"PubChem 2023 update,\" Nucleic Acids Res., vol. 51, no. D1, pp. D1373-D1380, 2023."
+            }
+          ]
+        }
+      ],
+      "notes": "Complete bibliography from the report, including links to the Kaggle competition page [1], the public pipeline notebook [8], and the GLACIER arXiv identifier [10]."
+    },
+    {
+      "id": "c08",
+      "section": "closing",
+      "layout": "closing",
+      "kicker": "CLOSE · 08",
+      "title": "Retrieval and Ranking for Molecule Identification",
+      "subtitle": "Thank you. Questions?",
+      "lead": "Press G to jump back to any section and explore the interactive spectrum, fusion, and leaderboard charts at your own pace.",
+      "byline": [
+        "Erik Andreasson · Chalmers / NTHU",
+        "Napon Jirapakatawee · NTHU",
+        "Diana Hudani Kisyono · NTHU",
+        "Plum Kaekeengam · NTHU"
+      ],
+      "links": [
+        {
+          "label": "GitHub repository",
+          "href": "https://github.com/sakusaku-akarinrin/dm2026-casmi26-final-report"
+        },
+        {
+          "label": "Live presentation",
+          "href": "https://dm2026-casmi26-final-report.vercel.app"
+        }
+      ],
+      "blocks": [],
+      "notes": "Closing slide for the Enveda CASMI 2026 final-report interactive walkthrough."
+    }
+  ]
+}

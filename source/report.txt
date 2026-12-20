@@ -1,0 +1,398 @@
+Retrieval and Ranking for Molecule Identification in
+       the Enveda CASMI 2026 Competition
+                             1st Erik Andreasson                                               2nd Napon Jirapakatawee
+                Dept. of Computer Science and Engineering                          Institute of Information Systems and Applications
+                     Chalmers University of Technology                                        National Tsing Hua University
+                           Gothenburg, Sweden                                                        Hsinchu, Taiwan
+              Exchange student, National Tsing Hua University                                   napon.jir@gapp.nthu.edu.tw
+                             Hsinchu, Taiwan
+                            eriub@chalmers.se
+
+           3rd Diana Hudani Kisyono                                                4th Plum Kaekeengam
+Institute of Information Systems and Applications                      Institute of Information Systems and Applications
+           National Tsing Hua University                                          National Tsing Hua University
+                  Hsinchu, Taiwan                                                        Hsinchu, Taiwan
+          s115065430@m115.nthu.edu.tw                                            s115065427@m115.nthu.edu.tw
+
+
+
+
+   Abstract—The Enveda CASMI 2026 Kaggle competition asks               it as a Kaggle competition, Enveda CASMI 2026, in which
+participants to predict the 2D structure of unknown natural-            participants build machine learning models that predict the
+product molecules from their tandem mass (MS/MS) spectra,               2D structure of a molecule, written as a SMILES (simplified
+returning up to 25 ranked candidate structures per molecule,
+scored by the mean reciprocal rank (MRR@25). We treat the               molecular-input line-entry system) string, from its tandem
+task as retrieval and ranking. Candidates of matching mass are          mass (MS/MS) spectra [1]. The stated goal is to identify
+collected from the training structures and public natural-product       both known and novel molecules, with the hope of helping
+databases, each candidate is represented as a molecular graph           researchers discover new medicines and disease biomarkers.
+whose possible bond breaks predict its fragment masses, and                The task is to identify a molecule from its MS/MS spec-
+gradient-boosted ranking models score how well these fragments
+explain the measured peaks. Our experiments show that two               tra. In tandem mass spectrometry, an ionised molecule (the
+factors limit performance: whether the correct structure is in the      precursor) is selected by its mass-to-charge ratio (m/z) and
+candidate catalogue at all, and telling apart isomers that share the    broken apart by collisions, and the m/z and intensity of the
+same molecular formula. On their own, our methods improved              resulting fragment ions are recorded as a list of peaks. The
+the public leaderboard score from a mass-only baseline of 0.107         precursor m/z together with the adduct (the ion that carries the
+to 0.289. Used as one of the two candidate sources inside a strong
+public pipeline, our final submission reached 0.429 MRR@25 on           charge, e.g. [M+H]+ ) gives the neutral mass of the molecule,
+the public leaderboard, 0.053 above the same pipeline with that         and therefore its likely molecular formula, while the fragment
+candidate source removed, and 0.339 on the private leaderboard.         peaks carry information about how its atoms are connected.
+                                                                        For each of about 400 previously unpublished test molecules,
+   Index Terms—mass spectrometry, molecule identification,              a submission must return up to 25 candidate structures, written
+learning to rank, molecular graphs, information retrieval
+                                                                        as SMILES strings and ordered from most to least likely.
+                       I. I NTRODUCTION                                 Submissions are scored by the mean reciprocal rank at 25
+                                                                        (MRR@25): the correct structure earns 1/r if it appears at
+   Modern mass spectrometry can detect thousands of
+                                                                        rank r ≤ 25 and zero otherwise. A candidate counts as correct
+molecules in samples taken from nature, but identifying what
+                                                                        if the first block of its International Chemical Identifier key
+those molecules are remains difficult. Current methods mostly
+                                                                        (InChIKey14, which encodes atom connectivity) [3] matches
+compare a measured spectrum against reference libraries of
+                                                                        that of the true structure after tautomer canonicalisation, so
+spectra from known compounds. This works when the com-
+                                                                        stereochemistry is ignored. The metric rewards rank 1 heavily:
+pound has been measured before, but many of the molecules
+                                                                        placing the correct answer second instead of first halves its
+found in real biological samples have no reference spectrum,
+                                                                        contribution. The competition is also a code competition. The
+and identifying them often still requires slow and expensive
+                                                                        submitted notebook is rerun on a hidden test set without
+lab work [1]. The Critical Assessment of Small Molecule
+                                                                        internet access and within a 9-hour limit, so every candidate
+Identification (CASMI) was founded in 2012 to measure
+                                                                        list must be built from the raw test spectra at run time.
+progress on this problem through open challenges, and ran
+                                                                           The training file contains 2,539,608 labelled spectra of
+until 2022 [1], [2]. In 2026 the company Enveda revived
+                                                                        275,810 distinct structures from 11 spectral libraries. Each
+row describes one spectrum: its precursor m/z, adduct, peak                 II. M ETHODOLOGY OF F INAL S UBMISSION
+list, and acquisition metadata such as instrument type and            To address the two bottlenecks of catalogue reach and iso-
+collision energy, labelled with the structure as a SMILES string    mer discrimination described in Section I, our final submission
+and an InChIKey14. In practice the file combines two quite          places our own engine inside a strong public pipeline. This
+different corpora. The Enveda-180 library contributes 1.15          section first describes how the two fit together, and then each
+million spectra of about 183,000 mostly synthetic molecules,        part of our engine. Every component that is not described as
+all acquired on a timsTOF instrument and dense in peaks             ours belongs to the public pipeline, which itself builds on the
+(median 138 per spectrum). The other ten public libraries           work of many Kaggle authors.
+contribute 1.38 million spectra of about 95,000 molecules,
+mostly from Orbitrap and QTOF instruments, with sparser             A. System Architecture and Inference Pipeline
+spectra (median 20 peaks) and inconsistent collision energy            The public pipeline produces two candidate lists for each
+units. Only 1.4% of the Enveda molecules also appear in the         test molecule, one from its main candidate source and one
+public libraries. Since the hidden test set consists of spectra     from a second source, and merges them. We replaced the
+of natural products and their analogues measured on Enveda’s        second source with our engine. For every test molecule, our en-
+own platforms [4], the Enveda library is the closer match to        gine returns 40 ranked candidate structures. The pipeline then
+the test conditions, while the public libraries differ in both      merges the two lists with reciprocal rank fusion (RRF) [9],
+instrument and spectrum density. Most test structures do not        which scores each candidate c by its ranks in the lists:
+occur in the training data, so candidate structures must also                                   ∑︂      wm
+come from external sources such as natural-product databases.                         RRF(c) =                  ,               (1)
+                                                                                                 m
+                                                                                                     k + rm (c)
+   We treat the task as retrieval and ranking: build a catalogue
+of candidate structures, keep those whose mass matches the          where rm (c) is the rank of c in list m, wm is the weight of the
+query, and rank them by how well they explain the observed          list, and k is a constant. Since RRF uses only ranks, the lists
+peaks. Two problems limit the score of such a system. The           do not need scores on the same scale. Here k = 3, the main list
+first is reach: if the true structure is not in the catalogue, no   has weight 1 and our list 0.6, and the 40 best candidates are
+ranker can recover it. The second is isomer discrimination.         kept. After this, the public pipeline applies its own reordering
+Many different structures share one molecular formula, and          steps, including forward spectrum models, a neural spectrum-
+hence an identical mass, so mass-based evidence cannot tell         to-structure scorer, and rules for rank 1, and writes the top 25
+them apart. When we evaluated a strong public pipeline on a         to the submission file. Our contributions to this pipeline are
+300-molecule held-out set, 92.4% of its wrong rank-1 answers        the engine, a GLACIER [10] reordering step inside our own
+had exactly the same formula as the correct structure; only the     list, and a neural scorer that we trained ourselves.
+fragmentation pattern can separate such isomers.
+                                                                    B. Spectral Preprocessing and Candidate Catalogue Con-
+   In this report we present our own retrieval and ranking
+                                                                    struction
+core, which we refer to as the engine. Given the spectra
+of a test molecule, the engine collects candidate structures           Every structure is converted to the identity used by the met-
+of matching mass from a catalogue built from the training           ric: the SMILES is canonicalised with RDKit 2026.03.3 and
+structures and the COCONUT [5] and LOTUS [6] natural-               the organisers’ tautomer rules, and reduced to its InChIKey14.
+product databases. It then represents each candidate as a           The catalogue keeps one entry per structure that is neutral,
+molecular graph to predict which fragments the candidate            connected, and has a positive exact mass. In the final submis-
+can produce, and ranks the candidates with gradient-boosted         sion it contains the training structures and the COCONUT and
+ranking models [7] using features that compare these predicted      LOTUS natural-product databases.
+fragments with the measured peaks. To see how far our                  For each test molecule, the precursor m/z and the adduct
+method could go against the strongest public solutions, our         are converted into the neutral mass of the molecule, taking the
+final submission uses the engine as one of the two candidate        charge and multimers (for example [2M+H]+ ) into account.
+sources inside a public pipeline [8]. It reached 0.429 MRR@25       All catalogue structures within ±20 ppm of this mass become
+on the public leaderboard but dropped to 0.339 on the final         candidates. The peaks of each spectrum are cleaned in the fol-
+private leaderboard, costing us 1,311 places.                       lowing order: peaks below 1% of the base peak are removed,
+   The remainder of this report is organised as follows. Sec-       at most the 128 strongest peaks are kept, intensities are square-
+tion II describes the methodology of the final submission.          rooted and normalised to unit length, and the spectrum is
+Section III reports the results of our submissions for both         cleaned once more with the ms_entropy package (0.04 Da
+progress reports and the final round. Section IV discusses          minimum peak spacing). For each adduct, up to three spectra
+what worked, what did not, and why. Section V concludes             with the most peaks are kept as the evidence for that molecule.
+with limitations and future work, and Section VI states the         C. C++ Fragmentation Kernel and Feature Engineering
+contribution of each team member.
+                                                                       Our engine treats every candidate structure as a graph of
+                                                                    atoms and bonds. It predicts the fragments a candidate can
+                                                                    produce by cutting one or two bonds, chosen from a fixed
+selection of 24 bonds, and records the mass of each resulting     position only if its GLACIER score is above a minimum of
+piece and whether it needed one or two cuts. This gives           0.20 and beats the current leader by a margin of 0.10. The
+a fragment profile for each structure. Since the COCONUT          remaining candidates are ordered by their GLACIER scores.
+catalogue alone produces about 55.7 million fragment masses,      GLACIER needs an [M+H]+ spectrum, so only molecules
+this step is written in C++ rather than Python.                   with one are reordered. In the final run, GLACIER scored
+   Each query–candidate pair is then described by 47 features,    11,996 candidates of 366 molecules in 307 seconds.
+which compare the measured peaks with the candidate’s
+                                                                  F. Pipeline Integration and Runtime Optimisation
+fragment profile:
+   • Spectral match scores (5): how well the profile explains
+                                                                     Besides the engine, we replaced the public pipeline’s neural
+      the peaks, computed with square-root or linear intensi-     scorer with a combination of the public scorer and our own.
+      ties, with and without inverse document frequency (IDF)     We trained a larger version of the same scorer (width 320, 4
+      weighting. As in text mining, IDF lowers the weight         layers, 8 attention heads) with the public training code. In the
+      of peaks that occur in many spectra and so carry little     final run, both scorers score every candidate, the scores are
+      information.                                                standardised within each molecule, and the two are averaged
+   • Ranks (5): the rank of each of these scores within the
+                                                                  with equal weight.
+      query’s candidates.                                            Since the notebook is rerun on the hidden test set without
+   • Mass and profile (5): the mass error in ppm, the size
+                                                                  internet access, our engine, its 25 models, the catalogue, and
+      of the fragment profile, its number of two-cut fragments,   the compiled C++ kernel are packaged as a Kaggle dataset,
+      the number of spectra, and the number of candidates.        and the pipeline starts the engine as a separate process. The
+   • Evidence summaries (32): eight measurements, such as
+                                                                  engine rebuilds all candidates and features from the raw test
+      the fraction of matched peaks, the explained intensity,     spectra at run time, and falls back to ordering by mass error
+      and the size of the largest unmatched peak, each sum-       when a molecule has no scored candidates. On its own, the
+      marised by its mean, maximum, minimum, and standard         engine takes about 2 hours; inside the public pipeline it takes
+      deviation.                                                  about 4 hours 56 minutes, and the full run takes about 5 hours
+                                                                  12 minutes of the 9 allowed.
+None of the features uses the SMILES, formula, or identity
+of a candidate directly, so the model has to rely on how well                    III. R ESULTS OF S UBMISSIONS
+a structure explains the spectrum.                                  This section reports our results at the two progress reports
+D. Learning-to-Rank with LightGBM                                 and in the final round. Unless stated otherwise, scores are
+                                                                  MRR@25 on the public leaderboard. Development scores were
+   Ranking candidates is a learning-to-rank problem: each test
+                                                                  measured locally on molecules from the training data, where
+molecule is a query, its candidates are the items to be ranked,
+                                                                  the correct structure is almost always among the candidates,
+and the correct structure is the only relevant item. We use
+                                                                  and are not comparable with leaderboard scores. The develop-
+LightGBM with the LambdaRank objective, which learns the
+                                                                  ment set changed as the project progressed, so development
+order of candidates within a query instead of scoring each
+                                                                  scores are only comparable within the same experiment. Held-
+candidate on its own. Each model uses 31 leaves, a maximum
+                                                                  out sets are 300 molecules removed from the training data
+depth of 8, a learning rate of 0.05, and 200 boosting rounds.
+                                                                  before training.
+   The engine consists of five model stacks. Each stack con-
+tains two LambdaRank models on the 47 features, trained on        A. Progress Report 1 Submission
+different fold assignments, a model that combines their outputs     Our first system retrieved all structures within 20 ppm of the
+(16 features), a model that reorders the top 10 candidates (36    query’s neutral mass and ranked them with a LightGBM model
+features), and a neural network that predicts the candidate’s     using eight features based on mass error and measurement
+molecular fingerprint from the spectrum. This gives 25 models     counts. As a control, we also ranked the same candidates by
+in total. Training folds are split by molecule, so that no        mass error alone. Table I compares the two on the same 500
+molecule appears in both training and evaluation, and the         development molecules.
+final models are retrained on all training molecules. The five
+stacks are combined with RRF (Section II-A), here with equal                                   TABLE I
+weights and k = 60, and the 40 best candidates form our             P ROGRESS R EPORT 1: D EVELOPMENT R ESULTS (500 M OLECULES )
+engine’s list.
+                                                                                Metric      Mass error   LightGBM
+E. GLACIER Reordering of Same-Formula Candidates                                MRR@25        0.250        0.256
+   Since most wrong leaders are isomers of the correct struc-
+ture, we add a step that only reorders candidates sharing
+                                                                    LightGBM gave only a small improvement, too small to be
+a molecular formula. GLACIER is a published model that
+                                                                  conclusive. On the public leaderboard the mass-error baseline
+predicts the spectrum of a candidate structure, so a candidate
+                                                                  scored 0.107. That submission ordered the test candidates by
+can be scored by how well its predicted spectrum matches the
+                                                                  mass error only, so it does not measure the LightGBM model.
+measured one. Within our list, a candidate takes the leading
+B. Progress Report 2 Submission
+   For the second report, we replaced the eight mass fea-
+tures with 47 features, most of which describe how well
+the predicted fragments of a candidate explain the measured
+peaks. We also added external structures from COCONUT and
+PubChem [11] to the candidate catalogue. Table II summarises
+the submissions.
+
+                             TABLE II
+        P ROGRESS R EPORT 2: P UBLIC L EADERBOARD R ESULTS
+
+          Candidate catalogue             Stacks    MRR@25
+          Training structures only           1       0.138
+          + COCONUT                          1       0.276
+          + COCONUT                          5       0.278
+          PubChem only                       1       0.154             Fig. 1. Our final submission on the private leaderboard of Enveda CASMI
+                                                                       2026, showing our team name, score, and rank.
+          + COCONUT and PubChem              1       0.197
+
+
+   Adding COCONUT doubled the score, from 0.138 to 0.276,              whose formate adduct was originally written as [M+CH2 O2 ]− ,
+while adding PubChem to COCONUT lowered it to 0.197, and               the error had been computed with one hydrogen too many,
+five model stacks instead of one added only 0.002.                     giving about 2,400 ppm instead of about 1.3 ppm. Since the
+                                                                       organisers removed test spectra with inconsistent precursor
+C. Final Submission                                                    masses, filtering the training data on this column is a natural
+   Adding the natural-product database LOTUS to COCONUT                cleaning step, but at a 20 ppm threshold 44% of the flagged
+raised our standalone engine to 0.289, its best public score. We       rows would have been good spectra. We recomputed the error
+then placed the engine inside the public pipeline as the second        from the molecular formula and the normalised adduct, so that
+of its two candidate sources (Section II-A). Table III shows           such a filter keeps these spectra. We did not measure the effect
+the effect of each step. Fig. 1 shows the final submission on          of this fix on the leaderboard.
+the private leaderboard.                                                  When we built the fragment-based engine for the second
+                                                                       progress report, we converted every structure to the metric’s
+                             TABLE III                                 InChIKey14, so that a correct candidate is never scored as
+         F INAL ROUND : L EADERBOARD R ESULTS (MRR@25)                 wrong because of a different SMILES spelling, and square-
+                                                                       rooted the peak intensities (Section II). The square root
+  Configuration                                     Public   Private
+                                                                       reduces the dominance of a few large peaks, so that the
+  Our engine alone (COCONUT + LOTUS)                0.289    0.237
+                                                                       many small fragment peaks, which carry most of the structural
+  Public pipeline, unchanged (not ours)             0.487    0.358     information, also count.
+  Public pipeline + our scorer, engine slot empty   0.376    0.322        We later tested whether further preprocessing could help.
+     + our engine in the slot                       0.416    0.350     First, we audited the visible test data as prepared by the public
+     + GLACIER ordering (final submission)          0.429    0.339     pipeline. Every molecule had candidates in its mass window,
+                                                                       every adduct was known, and for the two main adducts the
+                                                                       cleaned test and training spectra had similar numbers of peaks.
+                          IV. D ISCUSSION                              Since the visible test spectra are stand-ins for the hidden
+   Our results are best understood through the two problems            ones, this shows only that the pipeline handles the test format
+named in Section I: reach and isomer discrimination. Most of           correctly, but it gave no reason to change the preprocessing
+our changes targeted one of them, and most of our mistakes             of the test spectra. Three changes to the preprocessing of the
+came from measuring progress on a task that did not match              public pipeline were then tested on a 300-molecule held-out
+the competition. This section follows the evolution of the             set: a higher intensity floor, a larger peak cap (224 instead of
+preprocessing, the candidate catalogue, the ranking model, and         128), and linear instead of square-root intensities. None gave
+the final combined pipeline, and ends with the drop on the             a clear gain, and linear intensities were slightly worse. The
+private leaderboard.                                                   reason is the same in every case: these changes alter which
+                                                                       peaks are kept, but not how peaks are matched to candidate
+A. Preprocessing
+                                                                       structures, and they add no missing candidates. We therefore
+   Our data exploration found an error in the shipped                  stopped working on preprocessing.
+precursor_error_ppm column, which measures how                            The training data itself also raised a choice. Since the
+well the measured precursor mass agrees with the labelled              test spectra come from Enveda’s own platforms, we tried
+structure and adduct. For 52,460 training spectra (2.07%)              training only on the Enveda timsTOF library. This lowered
+the leaderboard score by 0.057, because the smaller training        velopment set, the correct structure was almost always in the
+set also meant fewer candidate structures, and the loss in reach    catalogue, so it measured ranking quality but not reach. Weeks
+outweighed the better match in instrument.                          of work raised it from 0.80 to 0.89 without any leaderboard
+                                                                    gain, and the same ranker that scored 0.856 locally scored
+B. Candidate Catalogue
+                                                                    0.138 on the leaderboard. Later, we built held-out sets in which
+   The largest single gain came from the catalogue, not the         some correct structures were missing from the catalogue, and
+model. With only the training structures as candidates, our         we treated their gains only as upper bounds. This proved
+ranker scored 0.138, and adding the COCONUT natural-                necessary: GLACIER reordering gained 0.035 on such a set
+product database doubled this to 0.276 (Table II). Since a          but only 0.013 on the public leaderboard, and no gain on the
+molecule whose correct structure is missing always scores           private leaderboard.
+zero, adding the right structures raises the score even if the
+ranker is unchanged. The COCONUT gain also held on the              E. Combining with a Public Pipeline
+private leaderboard (0.149 to 0.239). Adding LOTUS, a second           By November the strongest public notebooks scored around
+natural-product source, raised the public score to 0.289, but not   0.48, well above our 0.289, and we could not close the
+the private score. However, more structures were not always         gap by tuning our own engine. We therefore tested whether
+better. Adding PubChem to COCONUT lowered the score to              our engine could replace the second candidate source of a
+0.197, and adding the metabolite databases ChEBI and LIPID          public pipeline (Table III). Removing that source and adding
+MAPS to COCONUT and LOTUS lowered it to 0.272. These                our scorer lowered the pipeline from 0.487 to 0.376, and
+sources added structures of similar mass from chemistry unlike      placing our engine in the empty slot recovered 0.040 of this
+the test set, and the ranker had never been trained on such         loss. Using GLACIER to reorder same-formula candidates in
+candidates. The lesson is that candidates must match the test       our list added another 0.013, for a final 0.429. The private
+chemistry, and that the ranker should be trained on the same        leaderboard gives a more favourable view of our engine. There,
+kind of candidates it sees at prediction time.                      the full public pipeline scored 0.358 and the version with the
+C. Features and Ranking Model                                       empty slot 0.322, while our engine in the slot scored 0.350,
+                                                                    recovering most of the loss. Our engine therefore adds real
+   The move from eight mass features to 47 fragment features
+                                                                    value inside the pipeline and comes close to the public source
+was aimed at isomer discrimination. Isomers share a formula
+                                                                    it replaced.
+and a mass, so the baseline’s features were identical for them,
+                                                                       The integration also exposed errors that produced plausible
+and LightGBM gained only 0.006 over plain mass ordering
+                                                                    but invalid scores. In one run our scorer silently failed to load
+(Table I). Treating each candidate as a graph and breaking
+                                                                    because of a mismatched configuration file, and the pipeline
+one or two bonds gives each isomer its own set of possible
+                                                                    fell back to the public scorer (0.484). In another, a new
+fragments, which can be compared with the measured peaks.
+                                                                    PubChem channel was used at prediction time but not during
+On our development set, where the correct structure was
+                                                                    training, which lowered the score to 0.259. A third submission
+almost always among the candidates, this raised MRR@25
+                                                                    reused files computed for the visible test molecules, which do
+from 0.237 to 0.726.
+                                                                    not match the hidden test set, and scored 0.087. Other runs
+   Further model work gave little. Five model stacks instead
+                                                                    failed outright because of hard-coded paths or the 9-hour limit.
+of one (Table II), deeper boosting, blends, and rescue rules for
+                                                                    These errors taught us that every submission must be rebuilt
+empty outputs each added about 0.01 or less. Since MRR@25
+                                                                    from the raw test data, that training and prediction must see
+is dominated by rank 1, changes that mainly reorder ranks
+                                                                    the same candidates, and that a silent fallback is worse than a
+2 to 25 have little effect, and models built on the same
+                                                                    crash.
+features cannot add evidence that the features lack. We also
+tried generating structures directly from spectra with a small      F. Public and Private Leaderboards
+transformer (7.55M parameters) and beam search restricted              All of our stronger submissions scored lower on the private
+to formulas matching the precursor mass. Nearly half of the         leaderboard (only a few weak ones, such as the train-only
+queries (141 of 300) received a candidate with the correct          catalogue, rose slightly), so the drop of our final submission
+formula, but none received the correct structure (0 of 150          from 0.429 to 0.339 is not specific to our method. The un-
+unseen molecules). The formula constraint did most of the           changed public pipeline fell further, from 0.487 to 0.358, and
+work, while the model’s training loss levelled off early (0.726     the public forks we ran fell from 0.455–0.479 to about 0.35.
+nats per token), which we interpret as the model learning what      Our own standalone engine fell less, for example from 0.278
+valid SMILES strings look like rather than how fragment peaks       to 0.241 for the five-stack COCONUT version. The ranking of
+determine their bonds. Since connecting the atoms correctly is      the large steps was preserved: the natural-product catalogue,
+the same isomer problem that limits retrieval, and our compute      the fragment features, and our engine inside the public pipeline
+budget was small, we returned to retrieval.                         all remained clear gains. Small public differences, however,
+D. Errors in Evaluation                                             did not hold. Both the LOTUS gain and the GLACIER gain,
+  Our most costly mistake was optimising a development              each about 0.013 on the public leaderboard, disappeared on the
+score that did not measure the competition task. In the de-         private leaderboard. Rerunning the same configuration gave
+private scores of 0.339 and 0.343, likely because of GPU                                                  TABLE IV
+arithmetic, tie-breaking, and runtime-dependent steps in the                                         AUTHOR C ONTRIBUTIONS
+pipeline, so differences of around 0.01 are close to the noise                    Author                     Share     Main focus
+level even there. The public score is computed on only part of                    Erik Andreasson             25%      Data exploration, cleaning,
+the test set, where one molecule moving from rank 2 to rank 1                                                          and report writing
+changes the score by several thousandths, so differences of this                  Napon Jirapakatawee         25%      Running experiments and
+size cannot be trusted. We therefore cannot say that GLACIER                                                           video editing
+made the final submission worse. Future decisions should only                     Diana Hudani Kisyono        25%      Feature engineering
+follow differences that are clearly larger than this noise or that                Plum Kaekeengam             25%      Data exploration and feature
+                                                                                                                       importance
+are confirmed on a held-out set.
+                          V. C ONCLUSION
+  We approached molecule identification as a retrieval and                   [2] E. L. Schymanski and S. Neumann, “The Critical Assessment of Small
+ranking problem. Our own methods improved the score from a                       Molecule Identification (CASMI): Challenges and solutions,” Metabo-
+mass-only baseline of 0.107 to 0.289, and the final combined                     lites, vol. 3, no. 3, pp. 517–538, 2013.
+                                                                             [3] S. R. Heller, A. McNaught, I. Pletnev, S. Stein, and D. Tchekhovskoi,
+pipeline reached 0.429 on the public leaderboard and 0.339                       “InChI, the IUPAC International Chemical Identifier,” J. Cheminformat-
+on the private leaderboard. The largest gains of our own                         ics, vol. 7, art. 23, 2015.
+engine came from adding relevant natural-product structures                  [4] Enveda, “Enveda is launching the next AlphaFold contest. This time
+                                                                                 to solve the structures of 90% of biological molecules that no one can
+and fragment-based evidence, rather than from larger models.                     identify,” Business Wire press release, Sep. 15, 2026.
+                                                                             [5] V. Chandrasekhar et al., “COCONUT 2.0: A comprehensive overhaul
+A. Limitations                                                                   and curation of the collection of open natural products database,” Nucleic
+                                                                                 Acids Res., vol. 53, no. D1, pp. D634–D643, 2025.
+  • Candidate reach: the system can only return structures                   [6] A. Rutz et al., “The LOTUS initiative for open knowledge management
+    that are in its catalogues, so it cannot identify a molecule                 in natural products research,” eLife, vol. 11, art. e70780, 2022.
+    that is missing from them.                                               [7] G. Ke et al., “LightGBM: A highly efficient gradient boosting decision
+                                                                                 tree,” in Adv. Neural Inf. Process. Syst., 2017, pp. 3146–3154.
+  • Isomers: structures with the same molecular formula
+                                                                             [8] guhongbin, “casmi26-v589-alex0484-extlib,” Kaggle notebook, 2026.
+    remain difficult to separate, and this limits how often the                  [Online]. Available: https://www.kaggle.com/code/guhongbin/casmi26-
+    correct answer is ranked first.                                              v589-alex0484-extlib
+                                                                             [9] G. V. Cormack, C. L. A. Clarke, and S. Büttcher, “Reciprocal rank
+  • Runtime: the full pipeline took about five of the nine
+                                                                                 fusion outperforms Condorcet and individual rank learning methods,” in
+    permitted hours, which restricts how much can be added.                      Proc. ACM SIGIR, 2009, pp. 758–759.
+                                                                            [10] R.-X. Wang, R. Wang, and C. W. Coley, “GLACIER: Rethinking mass
+B. Future Work                                                                   spectrum prediction as an object detection problem,” in Adv. Neural Inf.
+                                                                                 Process. Syst., 2026, arXiv:2606.29161.
+  • Use held-out sets in which some correct structures are                  [11] S. Kim et al., “PubChem 2023 update,” Nucleic Acids Res., vol. 51,
+    absent from the catalogue as the main local measure from                     no. D1, pp. D1373–D1380, 2023.
+    the start, and make them larger, so that local scores better
+    reflect the real task.
+  • Expand the catalogue with further natural-product sources
+    and their close analogues, instead of general chemical
+    databases.
+  • Improve the separation of isomers with a stronger model
+    that predicts spectra from structures, trained on data close
+    to the test instrument.
+  • Replace more of the public components with our own
+    and measure the contribution of each one separately.
+                       VI. C ONTRIBUTIONS
+  All four authors contributed equally to this work. Everyone
+worked on the design, analysis, implementation, presentation
+materials, and report. In addition, each member had one main
+focus, shown in Table IV.
+                            R EFERENCES
+ [1] D. Healey, C. Krettler, T. Kind, M. Killian, S. Drake, E. DeBloois,
+     I. Lightheart, Y. Gadiya, P. Simpson, D. Domingo-Fernandez,
+     V. Colluru, A. Allen, W. Reade, and A. Oldacre, “Enveda CASMI 2026
+     – Molecule ID from mass spectra,” Kaggle, 2026. [Online]. Available:
+     https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-
+     mass-spectra
+
