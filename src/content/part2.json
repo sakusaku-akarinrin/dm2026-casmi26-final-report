@@ -5,8 +5,8 @@
       "section": "method",
       "layout": "full",
       "kicker": "METHOD · 01",
-      "title": "The idea: retrieve candidates, then rank them by their fragments",
-      "lead": "The team treats molecule identification as retrieval and ranking: a catalogue supplies possible structures, and a ranker decides which ones best explain the measured peaks.",
+      "title": "Retrieve candidate structures, then rank them by fragments",
+      "lead": "The team solves molecule identification through retrieval and ranking. First, the engine collects matching-mass structures from a catalogue. Then its models score how well predicted fragments match the measured peaks.",
       "blocks": [
         {
           "type": "viz",
@@ -53,22 +53,22 @@
               }
             ]
           },
-          "caption": "The team's own contributions to this pipeline are the engine, a GLACIER reordering step inside its list, and a neural scorer they trained themselves."
+          "caption": "The team added three pieces to this public pipeline. It built the engine, added GLACIER reordering inside its list, and trained a neural scorer."
         }
       ],
-      "notes": "Every component not attributed to the team belongs to the public pipeline, which builds on the work of many Kaggle authors. Reciprocal rank fusion does not require the two lists to share a score scale."
+      "notes": "Many Kaggle authors built the rest of the public pipeline. Reciprocal rank fusion merges both candidate lists using ranks only, so the lists do not need a shared score scale."
     },
     {
       "id": "m02",
       "section": "method",
       "layout": "standard",
       "kicker": "METHOD · 02",
-      "title": "What the team used",
-      "lead": "A compact set of open chemistry tools, structure catalogues, and machine learning models does most of the work. Every item below is named in the report.",
+      "title": "Tools, models, and databases used in the final system",
+      "lead": "The team built the final system from open chemistry tools, natural-product databases, and machine learning models. The report names each component in the table below.",
       "blocks": [
         {
           "type": "table",
-          "caption": "Tools, models and data named in the report.",
+          "caption": "This table lists the tools, models, and data named in the report.",
           "source": "Report, Sections II and III",
           "columns": [
             "Tool",
@@ -77,23 +77,23 @@
           "rows": [
             [
               "RDKit 2026.03.3",
-              "Canonicalises SMILES to InChIKey14 IDs"
+              "Canonicalises SMILES strings into InChIKey14 keys"
             ],
             [
               "ms_entropy",
-              "Final peak cleaning (0.04 Da min spacing)"
+              "Cleans peaks to enforce a 0.04 Da minimum spacing"
             ],
             [
               "C++ fragmentation kernel",
-              "Cuts 1-2 of 24 bonds (~55.7M COCONUT pieces)"
+              "Cuts one or two of 24 bonds and builds fragment profiles"
             ],
             [
               "LightGBM (LambdaRank)",
-              "25 ranking models in 5 stacks (31 leaves)"
+              "Ranks candidates using the engine's 25 models in five stacks"
             ],
             [
               "Neural fingerprint scorer",
-              "1 per stack; final: 320 wide, 4 layers, 8 heads"
+              "Predicts a candidate's fingerprint from a measured spectrum"
             ],
             [
               "GLACIER",
@@ -101,7 +101,7 @@
             ],
             [
               "COCONUT and LOTUS",
-              "Open natural-product structure catalogues"
+              "Supply external natural-product structures"
             ],
             [
               "Reciprocal rank fusion",
@@ -109,73 +109,73 @@
             ],
             [
               "Kaggle dataset and notebook",
-              "Packages engine, 25 models and data offline"
+              "Packages the engine and its files for the offline rerun"
             ]
           ]
         },
         {
           "type": "callout",
           "tone": "info",
-          "title": "What belongs to the team",
-          "text": "The public pipeline is other people's work, built on many Kaggle authors. The team's own pieces are the engine, the GLACIER reordering step inside its list, and the neural scorer it trained."
+          "title": "Team contributions vs. public pipeline",
+          "text": "Many Kaggle authors built the public pipeline. The team built the engine, added GLACIER reordering inside its list, and trained its own neural scorer."
         }
       ],
-      "notes": "Expanded settings covered on later slides: RDKit applies the organisers' tautomer rules; COCONUT alone yields about 55.7 million fragment masses; LightGBM uses 31 leaves, max depth 8, learning rate 0.05, and 200 boosting rounds; each stack's neural model predicts fingerprints from spectra, and the final plugin scorer uses width 320, 4 layers, and 8 attention heads; the Kaggle dataset also bundles the compiled C++ kernel."
+      "notes": "RDKit applies the organisers' tautomer rules. COCONUT alone yields about 55.7 million fragment masses. Each LightGBM model uses 31 leaves, maximum depth 8, learning rate 0.05, and 200 boosting rounds. One neural model per stack predicts fingerprints from spectra. The final plugin scorer uses width 320, 4 layers, and 8 attention heads. The Kaggle dataset also bundles the compiled C++ kernel."
     },
     {
       "id": "m03",
       "section": "method",
       "layout": "standard",
       "kicker": "METHOD · 03",
-      "title": "Step 1: each spectrum gives a mass, and each mass a shortlist",
-      "lead": "Candidates are collected before any ranking model runs. The rule is simple and wide enough to gather every matching-mass structure.",
+      "title": "Step 1: build each test molecule's candidate shortlist by mass",
+      "lead": "Before any ranking model runs, the engine builds a candidate shortlist for each test molecule. It selects every catalogue structure whose neutral mass matches the query.",
       "blocks": [
         {
           "type": "steps",
           "items": [
             {
-              "title": "Standardise each structure",
-              "text": "Canonicalise SMILES with RDKit 2026.03.3 and organisers' tautomer rules into InChIKey14. Keep one neutral, connected entry with positive exact mass."
+              "title": "Canonicalise every structure",
+              "text": "Use RDKit 2026.03.3 and the organisers' tautomer rules to convert SMILES into InChIKey14, and keep one neutral, connected entry with positive exact mass."
             },
             {
               "title": "Compute neutral mass",
-              "text": "Convert each test precursor m/z and adduct (charge-carrying ion) into neutral mass, accounting for charge and multimers such as [2M+H]+."
+              "text": "Convert each test precursor m/z and adduct (charge-carrying ion) into neutral mass. Account for ion charge and multimers such as [2M+H]+."
             },
             {
               "title": "Retrieve within ±20 ppm",
-              "text": "Keep every catalogue structure within ±20 parts per million (ppm) of that neutral mass as a candidate for the test molecule."
+              "text": "Keep every catalogue structure within ±20 parts per million (ppm) of that neutral mass as a candidate."
             },
             {
-              "title": "Keep up to three spectra",
-              "text": "For each adduct of a molecule, keep up to three spectra with the most peaks as the measured evidence for ranking."
+              "title": "Select up to three spectra",
+              "text": "Keep up to three spectra with the most peaks for each adduct of a molecule. Use those spectra as the ranking evidence."
             }
           ]
         },
         {
           "type": "callout",
           "tone": "key",
-          "title": "Final candidate catalogue",
-          "text": "The final catalogue contains the training structures plus the COCONUT and LOTUS natural-product databases. Tautomer rules merge equivalent forms of a molecule, and multimers are two or more copies sharing one charge."
+          "title": "Final catalogue and key terms",
+          "text": "The final catalogue combines the training structures with the COCONUT and LOTUS natural-product databases. Tautomer rules merge equivalent forms of a molecule. Multimers are two or more copies sharing one charge."
         }
       ],
-      "notes": "InChIKey14 is the first 14 characters of a molecule's International Chemical Identifier key, capturing atom connectivity while ignoring 3D stereochemistry. Canonicalising ensures a correct answer is never marked wrong because of a different SMILES spelling."
+      "notes": "InChIKey14 is the first 14 characters of a molecule's International Chemical Identifier key. It encodes atom connectivity and ignores 3D stereochemistry. Canonicalising prevents a correct candidate from scoring zero because of a different SMILES spelling."
     },
     {
       "id": "m04",
       "section": "method",
       "layout": "split",
       "kicker": "METHOD · 04",
-      "title": "Step 2: clean the peaks before comparing them",
-      "lead": "Raw spectra arrive with hundreds of peaks and wildly different intensities (peak heights). Cleaning makes them comparable without changing what is being asked.",
+      "title": "Step 2: filter and rescale peaks before matching",
+      "lead": "Raw spectra contain hundreds of peaks with large gaps in intensity (peak height). The engine applies four cleaning steps in fixed order before comparing any spectrum.",
       "blocks": [
         {
           "type": "bullets",
           "items": [
-            "Remove peaks whose intensity is below 1% of the base peak (the tallest peak in the spectrum).",
-            "Keep at most the 128 strongest peaks remaining after the 1% intensity threshold.",
-            "Take the square root of the intensities and normalise (rescale) the peak list to unit length.",
-            "Clean once more with ms_entropy using a 0.04 Da (dalton, atomic mass unit) minimum spacing between peaks.",
-            "The square root reduces the dominance of a few large peaks so the many small fragment peaks, which carry most structural information, also count."
+            "Drop peaks below 1% of the base peak (the tallest peak in the spectrum).",
+            "Keep at most the 128 strongest remaining peaks.",
+            "Take the square root of each intensity and normalise (rescale) the peak list to unit length.",
+            "Run ms_entropy to enforce a 0.04 Da (dalton, atomic mass unit) minimum spacing between peaks.",
+            "Square-rooting shrinks the largest peaks. Small fragment peaks carry most structural information and keep their weight in the score."
           ]
         },
         {
@@ -188,33 +188,33 @@
             "cap": 128,
             "minSpacing": 0.04
           },
-          "caption": "This synthetic spectrum is illustrative. The report's cleaning order: drop peaks below 1% of the base peak, keep at most 128, square root and normalise, then ms_entropy at 0.04 Da."
+          "caption": "This example uses a synthetic spectrum. The engine drops peaks under 1% of the base peak and keeps up to 128. It then square-roots, normalises, and runs ms_entropy at 0.04 Da."
         }
       ],
-      "notes": "The steps are always applied in this exact order. Later experiments with a higher floor, a 224-peak cap, or linear intensities gave no clear gain on a 300-molecule held-out set."
+      "notes": "The engine always applies these four steps in this order. Testing a higher floor, a 224-peak cap, or linear intensities gave no clear gain on a 300-molecule held-out set."
     },
     {
       "id": "m05",
       "section": "method",
       "layout": "split",
       "kicker": "METHOD · 05",
-      "title": "Step 3: build a catalogue wider than the training set",
-      "lead": "The largest single gain in the project came from expanding the candidate catalogue, not from changing the ranking model.",
+      "title": "Step 3: expand the catalogue with COCONUT and LOTUS",
+      "lead": "The team earned its largest score gain by expanding the candidate catalogue, not by changing the model. Most test structures do not appear in the training data.",
       "blocks": [
         {
           "type": "bullets",
           "items": [
-            "Most test structures do not occur in the training data, so candidates must also come from external natural-product databases.",
-            "The catalogue keeps one entry per structure that is neutral, connected in one piece, and has a positive exact mass.",
-            "The COCONUT catalogue alone produces about 55.7 million fragment masses, so the fragmentation step is written in C++ rather than Python.",
-            "Adding PubChem and metabolite databases (ChEBI and LIPID MAPS) was also tested and lowered the score, as the discussion explains."
+            "The team added COCONUT, an open natural-product database, doubling the standalone public score from 0.138 to 0.276.",
+            "The team added LOTUS, a second natural-product database, raising the standalone public score to 0.289.",
+            "The team also tested PubChem and metabolite databases (ChEBI, LIPID MAPS). They added mismatched chemistry and lowered the public score.",
+            "COCONUT alone generates about 55.7 million fragment masses. The team therefore wrote the fragmentation step in C++ instead of Python."
           ]
         },
         {
           "type": "callout",
           "tone": "key",
-          "title": "Reach sets the ceiling",
-          "text": "A molecule whose correct structure is missing from the catalogue always scores zero, so adding the right natural-product structures raises the score even if the ranker is unchanged."
+          "title": "Reach limits every ranker",
+          "text": "Any molecule missing from the catalogue scores zero. Adding matching natural-product structures raises the score even without changing the ranker."
         },
         {
           "type": "stats",
@@ -223,44 +223,44 @@
             {
               "value": "275,810",
               "label": "Training structures",
-              "note": "distinct molecules across 11 training libraries"
+              "note": "These distinct molecules come from 11 training libraries."
             },
             {
               "value": "COCONUT + LOTUS",
-              "label": "External catalogues",
-              "note": "open natural-product databases added for reach"
+              "label": "Added databases",
+              "note": "These open natural-product databases expand candidate reach."
             },
             {
               "value": "~55.7M",
               "label": "COCONUT fragment masses",
-              "note": "about 55.7 million pieces from COCONUT alone"
+              "note": "COCONUT alone yields about 55.7 million fragment masses."
             },
             {
               "value": "1.4%",
-              "label": "Library overlap",
-              "note": "Enveda molecules also found in public libraries"
+              "label": "Overlap with public libraries",
+              "note": "Only 1.4% of Enveda molecules also appear in the ten public libraries."
             }
           ]
         }
       ],
-      "notes": "Only 1.4% of the Enveda-180 training molecules also appear in the ten public training libraries, underlining why external natural-product catalogues are needed to cover unpublished test molecules."
+      "notes": "Only 1.4% of Enveda-180 training molecules appear in the ten public libraries. External natural-product databases are therefore required to cover unpublished test molecules."
     },
     {
       "id": "m06",
       "section": "method",
       "layout": "split",
       "kicker": "METHOD · 06",
-      "title": "Step 4: break bonds to explain the peaks",
-      "lead": "Each candidate becomes a molecular graph (atoms linked by chemical bonds), and the question becomes: which fragment masses could this graph produce?",
+      "title": "Step 4: cut candidate bonds to predict fragment masses",
+      "lead": "The engine converts each candidate structure into a molecular graph (atoms linked by chemical bonds). A C++ kernel then cuts bonds to predict which fragment masses that candidate can produce.",
       "blocks": [
         {
           "type": "bullets",
           "items": [
-            "The C++ kernel cuts one or two bonds chosen from a fixed selection of 24 bonds in the candidate graph.",
-            "For each resulting piece, it records the fragment's mass and whether producing it needed one cut or two cuts.",
-            "Collecting those pieces gives a fragment profile for every candidate structure in the catalogue.",
-            "The engine then compares the measured spectrum peaks against each candidate's fragment profile.",
-            "This comparison separates isomers (different structures sharing one formula and identical mass) that mass alone cannot tell apart."
+            "The C++ kernel cuts one or two bonds from a fixed selection of 24 bonds.",
+            "The kernel records each piece's mass and whether it needed one cut or two cuts.",
+            "The kernel collects those pieces into a fragment profile for every candidate structure.",
+            "The engine compares the measured spectrum peaks against each candidate's fragment profile.",
+            "Distinct fragment profiles separate isomers (different structures with one formula and mass) that mass alone cannot tell apart."
           ]
         },
         {
@@ -271,18 +271,18 @@
           "props": {
             "maxCuts": 2
           },
-          "caption": "An illustrative schematic molecule where you cut up to two bonds to match peaks. It simplifies the engine's step (cutting one or two of 24 bonds), not a measured spectrum."
+          "caption": "This schematic shows a sample molecule, not a measured spectrum. Cut up to two bonds to mirror the C++ kernel, which cuts one or two of 24 bonds."
         }
       ],
-      "notes": "Because isomers have the same atoms and total mass, only how those atoms are wired together (and therefore which fragments break off during collisions) can distinguish them."
+      "notes": "Isomers share the same atoms and total mass. Only atom connectivity, which determines how bonds break during collisions, separates them."
     },
     {
       "id": "m07",
       "section": "method",
       "layout": "full",
       "kicker": "METHOD · 07",
-      "title": "Step 5: 47 features show how well a candidate explains a spectrum",
-      "lead": "Every query-candidate pair becomes 47 numbers (features). None of them uses the candidate's SMILES, formula, or identity directly, so the model cannot take shortcuts.",
+      "title": "Step 5: score each candidate with 47 fragment-match features",
+      "lead": "The engine computes 47 features (numerical inputs) for every query-candidate pair. The models see spectral-match, rank, mass, and evidence features only. They never see the candidate's SMILES, formula, or identity.",
       "blocks": [
         {
           "type": "viz",
@@ -313,18 +313,18 @@
               }
             ]
           },
-          "caption": "Counts sum to 47 (5 + 5 + 5 + 32). The model sees fragment-match evidence only, never the candidate's SMILES, formula, or identity."
+          "caption": "The four groups sum to 47 features (5 + 5 + 5 + 32). Every feature measures how well the candidate explains the spectrum."
         }
       ],
-      "notes": "IDF stands for inverse document frequency, borrowed from text mining: peaks that appear in many spectra carry little identifying signal and receive lower weight. The 32 summaries come from 8 measurements multiplied by 4 summary statistics (mean, maximum, minimum, standard deviation)."
+      "notes": "IDF means inverse document frequency, a weighting method from text mining. It lowers the weight of peaks that appear in many spectra and carry little identifying signal. The 32 evidence summaries come from 8 measurements multiplied by 4 statistics: mean, maximum, minimum, and standard deviation."
     },
     {
       "id": "m08",
       "section": "method",
       "layout": "full",
       "kicker": "METHOD · 08",
-      "title": "Step 6: five stacks, 25 models, one ranked list",
-      "lead": "Ranking candidates is a learning-to-rank problem: each test molecule is a query, its candidates are the items to order, and the correct structure is the only relevant item.",
+      "title": "Step 6: rank candidates with 25 models in five stacks",
+      "lead": "The engine trains 25 models to order each molecule's candidates. In learning to rank, each molecule is one query with one correct structure.",
       "blocks": [
         {
           "type": "viz",
@@ -358,36 +358,36 @@
             "rrfK": 60,
             "keep": 40
           },
-          "caption": "Each of the five stacks holds five models (25 total). Reciprocal rank fusion with equal weights and k = 60 combines the stacks into 40 candidates."
+          "caption": "Each of the five stacks combines two LambdaRank models, a 16-feature combiner, a 36-feature top-10 reorderer, and a neural fingerprint model."
         },
         {
           "type": "bullets",
           "items": [
-            "LightGBM (a gradient-boosted decision-tree method) uses LambdaRank to learn candidate order inside each query rather than scoring items alone.",
-            "Each model uses 31 leaves, maximum depth 8, learning rate 0.05 (step size per tree), and 200 boosting rounds (sequential trees).",
-            "Training folds (validation splits) are split by molecule so no molecule appears in both training and evaluation; final models retrain on all data.",
-            "The five stacks are merged by reciprocal rank fusion with equal weights and k = 60, and the 40 best candidates form the engine's list."
+            "Train LightGBM (gradient-boosted decision trees) with LambdaRank to learn candidate order inside each query.",
+            "Set each model to 31 leaves, maximum depth 8, learning rate 0.05 (step size per tree), and 200 boosting rounds (sequential trees).",
+            "Split validation folds by molecule so none appears in both training and evaluation. Retrain the final models on all training molecules.",
+            "Merge the five stacks with reciprocal rank fusion (equal weights, k = 60) and keep the top 40 candidates."
           ]
         }
       ],
-      "notes": "Splitting folds by molecule prevents different spectra of the same compound from appearing in both training and evaluation. Retraining on all training molecules uses all labelled data before the final submission."
+      "notes": "Splitting folds by molecule stops different spectra of the same compound from appearing in both training and evaluation. Retraining on all training molecules uses every labelled spectrum before the final submission."
     },
     {
       "id": "m09",
       "section": "method",
       "layout": "split",
       "kicker": "METHOD · 09",
-      "title": "Step 7: GLACIER reorders candidates that share a formula",
-      "lead": "Most wrong top-ranked answers are isomers of the correct structure. GLACIER targets that exact problem inside the engine's candidate list.",
+      "title": "Step 7: GLACIER reorders same-formula candidates",
+      "lead": "Most wrong rank-1 answers are isomers of the true structure. After the engine ranks a molecule, GLACIER predicts spectra and reorders same-formula candidates.",
       "blocks": [
         {
           "type": "bullets",
           "items": [
-            "GLACIER is a published model that predicts a candidate structure's spectrum, scoring each candidate by how well predicted and measured peaks match.",
-            "Inside the engine's list, a same-formula candidate takes rank 1 only if its GLACIER score exceeds 0.20 and beats the current leader by 0.10.",
-            "The remaining candidates with that formula are ordered directly by their GLACIER scores.",
-            "GLACIER requires an [M+H]+ spectrum (molecule plus one proton), so only molecules with an [M+H]+ spectrum are reordered.",
-            "In the final run, GLACIER scored 11,996 candidates of 366 molecules in 307 seconds."
+            "GLACIER is a published model that predicts each candidate's spectrum and scores its match to the measured peaks.",
+            "A same-formula candidate takes rank 1 only if its GLACIER score exceeds 0.20 and beats the leader by 0.10.",
+            "GLACIER orders the remaining candidates of that formula by their GLACIER scores.",
+            "GLACIER requires an [M+H]+ spectrum (molecule plus one proton), so the engine reorders only [M+H]+ molecules.",
+            "In the final run, GLACIER scored 11,996 candidates from 366 molecules in 307 seconds."
           ]
         },
         {
@@ -402,18 +402,18 @@
             "molecules": 366,
             "seconds": 307
           },
-          "caption": "Illustrative schematic of same-formula reordering. Real rules: take rank 1 only if GLACIER score is above 0.20 and beats the leader by 0.10; only [M+H]+ molecules are reordered."
+          "caption": "This schematic shows an illustrative example. GLACIER predicts a candidate's spectrum. A candidate takes rank 1 only above 0.20 and 0.10 ahead of the leader, on [M+H]+ molecules only."
         }
       ],
-      "notes": "GLACIER is a forward model (structure to predicted spectrum), complementing the engine's bond-cutting features. Its 0.10 margin guards against overturning a strong leader on a noisy score."
+      "notes": "GLACIER predicts spectra from structures, complementing the engine's bond-cutting features. Its 0.10 margin prevents a small score gain from overturning a strong leader."
     },
     {
       "id": "m10",
       "section": "method",
       "layout": "full",
       "kicker": "METHOD · 10",
-      "title": "Step 8: place the engine inside a strong public pipeline",
-      "lead": "By November the strongest public notebooks scored around 0.48, well above the team's 0.289. Unable to close that gap by tuning alone, the team placed its engine inside a public pipeline.",
+      "title": "Step 8: place the engine inside the public pipeline",
+      "lead": "In November, the strongest public notebooks scored around 0.48 versus the team's 0.289. The team therefore placed its engine inside a public pipeline as the second candidate source.",
       "blocks": [
         {
           "type": "viz",
@@ -460,42 +460,42 @@
               }
             ]
           },
-          "caption": "The final submission uses the team's engine as one of two candidate sources inside the public pipeline, alongside an averaged neural scorer."
+          "caption": "The final pipeline uses the team's engine as its second candidate source and averages two neural scorers."
         },
         {
           "type": "bullets",
           "items": [
-            "The team also replaced the pipeline's neural scorer with an equal-weight average of the public scorer and one trained by the team.",
-            "Their scorer is a larger version of the same architecture (width 320, 4 layers, 8 attention heads) trained with the public training code.",
-            "The public pipeline itself is other people's work and builds on many Kaggle authors."
+            "The team replaced the pipeline's neural scorer with an equal-weight average of the public scorer and its own.",
+            "The team trained a larger version of the same scorer (width 320, 4 layers, 8 attention heads) with the public code.",
+            "Many Kaggle authors built the rest of the public pipeline."
           ]
         }
       ],
-      "notes": "Attention heads are parallel sub-units inside a neural network that let it weigh different relationships among peaks at once. Standardising within each molecule keeps both scorers on the same scale before averaging."
+      "notes": "Attention heads are parallel sub-units that let a neural network weigh several peak relationships at once. Standardising scores within each molecule puts both neural scorers on the same scale before averaging."
     },
     {
       "id": "m11",
       "section": "method",
       "layout": "split",
       "kicker": "METHOD · 11",
-      "title": "Step 9: make it survive the hidden 9-hour rerun",
-      "lead": "The notebook is rerun on hidden test spectra without internet access, so the engine, its 25 models, the catalogue, and the compiled C++ kernel are packaged as a Kaggle dataset.",
+      "title": "Step 9: package the engine for the offline 9-hour rerun",
+      "lead": "Kaggle reruns the submitted notebook on hidden test spectra with no internet access and a 9-hour limit. The team packages the engine, its 25 models, the catalogue, and the compiled C++ kernel as a Kaggle dataset.",
       "blocks": [
         {
           "type": "bullets",
           "items": [
-            "The public pipeline starts the team's engine as a separate process during the offline rerun.",
-            "At run time, the engine rebuilds all candidate shortlists and features from the raw hidden test spectra.",
-            "When a test molecule has no scored candidates, the engine falls back to ordering candidates by mass error alone.",
-            "On its own, the engine takes about 2 hours; inside the public pipeline, it takes about 4 hours 56 minutes.",
-            "The full combined run takes about 5 hours 12 minutes out of the 9 hours allowed."
+            "The public pipeline launches the team's engine as a separate process during the rerun.",
+            "The engine rebuilds every candidate list and feature table from the raw test spectra at run time.",
+            "If a molecule has no scored candidates, the engine orders its candidates by mass error.",
+            "The engine runs in about 2 hours alone and about 4 hours 56 minutes inside the public pipeline.",
+            "The full submission finishes in about 5 hours 12 minutes out of the 9 hours allowed."
           ]
         },
         {
           "type": "callout",
           "tone": "warn",
-          "title": "Limited headroom",
-          "text": "The full run uses more than half of the 9-hour runtime budget, which restricts how many additional models or steps can be added."
+          "title": "Limited runtime headroom",
+          "text": "The full pipeline uses more than half of the 9-hour limit, restricting how much more the team can add."
         },
         {
           "type": "viz",
@@ -522,10 +522,10 @@
               }
             ]
           },
-          "caption": "Runtimes from the report against the 9-hour offline limit: engine alone about 2 hours, engine inside the pipeline about 4 h 56 min, full run about 5 h 12 min."
+          "caption": "This chart compares measured runtimes against Kaggle's 9-hour offline limit. The engine takes about 2 hours alone and about 4 h 56 min inside the pipeline. The full run takes about 5 h 12 min."
         }
       ],
-      "notes": "Packaging everything as a Kaggle dataset removes any need for internet downloads during Kaggle's hidden test rerun."
+      "notes": "Packaging the engine, models, catalogue, and C++ kernel as a Kaggle dataset removes any need for internet access."
     }
   ]
 }
