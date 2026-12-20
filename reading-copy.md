@@ -399,7 +399,18 @@ Speaker note: GLACIER predicts spectra from structures, complementing the engine
 
 ---
 
-## Slide 25: Step 8: place the engine inside the public pipeline
+## Slide 25: The two pipelines: what each one does
+
+A pipeline is an end-to-end program that turns a test spectrum into candidate structures. The team built its own engine, then placed it inside a separate public pipeline written by other Kaggle authors.
+
+[Interactive figure: pipeline-compare] Team engine and public pipeline
+The public pipeline produces two candidate lists per molecule, merges them with RRF, reorders the merged list, and writes the top 25. The team replaced the second source with its own engine.
+
+Speaker note: The engine is the team's own retrieval and ranking code. The public pipeline is a strong Kaggle notebook by other authors (guhongbin/casmi26-v589-alex0484-extlib [8]) that the team plugged the engine into.
+
+---
+
+## Slide 26: Step 8: place the engine inside the public pipeline
 
 A pipeline is an end-to-end program that turns a test spectrum into a ranked list of candidate structures. Built by other authors, this strong public Kaggle pipeline produces two candidate lists per molecule and merges them with reciprocal rank fusion (RRF). It reorders that list with its own models and rank-1 rules, writing the top 25 structures as SMILES.
 
@@ -415,7 +426,7 @@ Speaker note: Attention heads are parallel sub-units that let a neural network w
 
 ---
 
-## Slide 26: Step 9: package the engine for the offline 9-hour rerun
+## Slide 27: Step 9: package the engine for the offline 9-hour rerun
 
 Kaggle reruns the submitted notebook on hidden test spectra with no internet access and a 9-hour limit. The team packages the engine, its 25 models, the catalogue, and the compiled C++ kernel as a Kaggle dataset.
 
@@ -434,7 +445,7 @@ Speaker note: Packaging the engine, models, catalogue, and C++ kernel as a Kaggl
 
 ---
 
-## Slide 27: How to read the results
+## Slide 28: How to read the results
 
 Not every number in the report measures the same thing. Three evaluation settings appear in the results, and their scores are not interchangeable.
 
@@ -448,7 +459,7 @@ Speaker note: Unless stated otherwise, scores in Section III are MRR@25 on the p
 
 ---
 
-## Slide 28: Progress Report 1: a small, honest gain
+## Slide 29: Progress Report 1: a small, honest gain
 
 The first system gathered all structures within 20 ppm (parts per million) of the query's neutral mass and ranked them using LightGBM, a tree-based ranker, on eight mass features.
 
@@ -464,7 +475,7 @@ Speaker note: This first submission established a clean control on the public le
 
 ---
 
-## Slide 29: Progress Report 2: the catalogue doubles the score
+## Slide 30: Progress Report 2: the catalogue doubles the score
 
 The team replaced the eight mass features with 47 fragment features and expanded the candidate catalogue with external molecules from COCONUT and PubChem.
 
@@ -481,7 +492,7 @@ Speaker note: The largest jump came from catalogue reach, not from larger models
 
 ---
 
-## Slide 30: Final round: the engine standing alone
+## Slide 31: Final round: the engine standing alone
 
 Adding LOTUS, a second public natural-product database, on top of COCONUT raised the team's standalone engine to its best public leaderboard score.
 
@@ -497,7 +508,7 @@ Speaker note: On its own, the team's engine improved the public score from the 0
 
 ---
 
-## Slide 31: Final round: the engine inside a public pipeline
+## Slide 32: Final round: the engine inside a public pipeline
 
 A strong public pipeline scored 0.487. The team measured what happened when they removed its second candidate source, added their neural scorer, and put their engine into the empty slot.
 
@@ -513,7 +524,7 @@ Speaker note: The public pipeline is not the team's work; the 0.487 public (0.35
 
 ---
 
-## Slide 32: The final table
+## Slide 33: The final table
 
 Five configurations across two leaderboards. The highlighted last row is the team's final submission.
 
@@ -531,7 +542,7 @@ Speaker note: Row 2 is included only as a reference point and is not the team's 
 
 ---
 
-## Slide 33: The leaderboard drop: 0.429 public, 0.339 private
+## Slide 34: The leaderboard drop: 0.429 public, 0.339 private
 
 The final submission lost 1,311 places when the private leaderboard was revealed. The drop was not specific to the team's method.
 
@@ -548,7 +559,7 @@ Speaker note: The rerun difference (0.339 versus 0.343) likely came from GPU ari
 
 ---
 
-## Slide 34: The whole arc in one lane
+## Slide 35: The whole arc in one lane
 
 Every large step survived the move to the private leaderboard. Small public differences did not.
 
@@ -559,7 +570,7 @@ Speaker note: The 0.256 figure from Progress Report 1 is a local development sco
 
 ---
 
-## Slide 35: What MRR@25 does and does not mean
+## Slide 36: What MRR@25 does and does not mean
 
 MRR@25 (mean reciprocal rank at 25) is an average of per-molecule scores, not an accuracy rate.
 
@@ -576,7 +587,7 @@ Speaker note: Placing the right structure second instead of first halves its sco
 
 ---
 
-## Slide 36: What actually moved the score
+## Slide 37: What actually moved the score
 
 Five main levers and several small tuning changes were measured. The biggest gains came from better candidate structures and better fragment evidence, not bigger models.
 
@@ -595,7 +606,7 @@ Speaker note: This table pulls together the measured gains from Tables II and II
 
 ---
 
-## Slide 37: A 2,400 ppm bug hid in a shipped column
+## Slide 38: A 2,400 ppm bug hid in a shipped column
 
 Data exploration caught an error in precursor_error_ppm, the training column measuring how closely a molecule's measured mass matches its labelled structure and adduct (charge carrier).
 
@@ -612,7 +623,7 @@ Speaker note: Parts per million (ppm) measures tiny relative mass differences. R
 
 ---
 
-## Slide 38: Preprocessing: three changes, no gain
+## Slide 39: Preprocessing: three changes, no gain
 
 After auditing the visible test data, the team tested three spectrum-cleaning tweaks on a 300-molecule held-out set and stopped when none of them helped.
 
@@ -628,7 +639,7 @@ Speaker note: Earlier, square-rooting peak intensities and converting every stru
 
 ---
 
-## Slide 39: The catalogue lesson: chemistry must match the test
+## Slide 40: The catalogue lesson: chemistry must match the test
 
 More candidate structures are not always better. The right structures are, and the ranker needs to train on the same kind of candidates it sees at test time.
 
@@ -645,7 +656,7 @@ Speaker note: A molecule whose correct structure is missing from the catalogue a
 
 ---
 
-## Slide 40: Features paid; bigger models did not
+## Slide 41: Features paid; bigger models did not
 
 Replacing eight mass features with 47 fragment features targeted isomer discrimination (telling apart same-formula structures), and it worked. Heavier models added little.
 
@@ -664,7 +675,7 @@ Speaker note: Beam search keeps several top partial SMILES strings as the model 
 
 ---
 
-## Slide 41: The costly mistake: optimising a score that missed the task
+## Slide 42: The costly mistake: optimising a score that missed the task
 
 The early local development set almost always contained the correct structure, so it measured ranking quality inside the catalogue but not whether the catalogue had the answer.
 
@@ -680,7 +691,7 @@ Speaker note: GLACIER is a published model that predicts a spectrum from a candi
 
 ---
 
-## Slide 42: Integration failures that looked like results
+## Slide 43: Integration failures that looked like results
 
 Placing the engine inside the public pipeline exposed bugs that returned plausible but invalid scores. Each failure taught an operational rule for hidden-test reruns.
 
@@ -697,7 +708,7 @@ Speaker note: In a Kaggle code competition, the submitted notebook is rerun offl
 
 ---
 
-## Slide 43: Public and private: the same story, lower numbers
+## Slide 44: Public and private: the same story, lower numbers
 
 All of the team's stronger submissions scored lower on the private leaderboard. Only a few weak runs, such as the training-only catalogue, rose slightly.
 
@@ -719,7 +730,7 @@ Speaker note: The drop from 0.429 public to 0.339 private was not specific to th
 
 ---
 
-## Slide 44: What the project teaches about doing data mining
+## Slide 45: What the project teaches about doing data mining
 
 Six practical lessons from this competition that generalise to other machine learning and data mining projects.
 
@@ -734,7 +745,7 @@ Speaker note: All six lessons follow directly from measured outcomes in Sections
 
 ---
 
-## Slide 45: Three limitations
+## Slide 46: Three limitations
 
 The report is explicit about what this retrieval-and-ranking system cannot do.
 
@@ -752,7 +763,7 @@ Speaker note: These three limitations come directly from Section V-A of the repo
 
 ---
 
-## Slide 46: What the team would do next
+## Slide 47: What the team would do next
 
 Four directions from the report, all aimed directly at the two bottlenecks, honest evaluation, and the runtime cap.
 
@@ -767,7 +778,7 @@ Speaker note: Each item in Section V-B directly targets a weakness observed duri
 
 ---
 
-## Slide 47: The verdict
+## Slide 48: The verdict
 
 The team improved its own methods from a mass-only baseline of 0.107 to 0.289, and the final combined pipeline reached 0.429 public and 0.339 private. The work is limited by reach, isomers, and runtime.
 
@@ -781,7 +792,7 @@ Speaker note: The quote is copied directly from Section V of the report. On the 
 
 ---
 
-## Slide 48: Who did what
+## Slide 49: Who did what
 
 All four authors contributed equally to design, analysis, implementation, presentation materials, and the report. Each also had one main focus.
 
@@ -794,7 +805,7 @@ Speaker note: Affiliations from the report: Erik Andreasson (Chalmers University
 
 ---
 
-## Slide 49: Five things to remember
+## Slide 50: Five things to remember
 
 If you forget everything else from the report, keep these five points.
 
@@ -808,7 +819,7 @@ Speaker note: These five takeaways capture the entire report from the competitio
 
 ---
 
-## Slide 50: Glossary: A to F
+## Slide 51: Glossary: A to F
 
 Plain-English definitions for the terms used in this deck (A to F). Filter by keyword or category.
 
@@ -826,7 +837,7 @@ Speaker note: Part 1 of the three-slide glossary covering key terms from A to F.
 
 ---
 
-## Slide 51: Glossary: G to M
+## Slide 52: Glossary: G to M
 
 Plain-English definitions for the terms used in this deck (G to M). Filter by keyword or category.
 
@@ -845,7 +856,7 @@ Speaker note: Part 2 of the three-slide glossary covering key terms from G to M.
 
 ---
 
-## Slide 52: Glossary: N to Z
+## Slide 53: Glossary: N to Z
 
 Plain-English definitions for the terms used in this deck (N to Z). Filter by keyword or category.
 
@@ -863,7 +874,7 @@ Speaker note: Part 3 of the three-slide glossary covering key terms from N to Z.
 
 ---
 
-## Slide 53: Check yourself
+## Slide 54: Check yourself
 
 Seven questions from the report. Click an answer to see why it is right or wrong.
 
@@ -879,7 +890,7 @@ Speaker note: All seven questions test core facts and numbers directly stated in
 
 ---
 
-## Slide 54: References
+## Slide 55: References
 
 The eleven sources cited by the report, numbered 1 to 11.
 
@@ -899,7 +910,7 @@ Speaker note: Complete bibliography from the report, including links to the Kagg
 
 ---
 
-## Slide 55: Retrieval and Ranking for Molecule Identification
+## Slide 56: Retrieval and Ranking for Molecule Identification
 
 Press G to jump back to any section and explore the interactive spectrum, fusion, and leaderboard charts at your own pace.
 

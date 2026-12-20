@@ -18,6 +18,10 @@ const vizzes = {
   'spectrum-lab': (p) => typeof p.maxCuts === 'number',
   'corpus-tabs': (p) => p.enveda && p.public,
   'pipeline-map': (p) => Array.isArray(p.stages) && p.stages.length >= 4,
+  'pipeline-compare': (p) =>
+    Array.isArray(p.pipelines) &&
+    p.pipelines.length >= 2 &&
+    p.pipelines.every((x) => Array.isArray(x.stages) && x.stages.length >= 4),
   'rrf-playground': (p) => Array.isArray(p.main) && Array.isArray(p.second),
   'feature-anatomy': (p) => Array.isArray(p.groups) && p.groups.reduce((a, g) => a + (g.count ?? 0), 0) === 47,
   'stack-tree': (p) => Array.isArray(p.modelsPerStack) && p.modelsPerStack.reduce((a, g) => a + (g.count ?? 0), 0) * (p.stacks ?? 0) === 25,

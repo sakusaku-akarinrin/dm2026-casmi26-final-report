@@ -294,22 +294,148 @@
               {
                 "name": "Spectral match scores",
                 "count": 5,
-                "examples": "Five scores using square-root or linear intensities, with and without IDF (down-weighting peaks common to many spectra)."
+                "summary": "The same fragment match read five ways: square-root intensity dampens tall peaks so small fragments count, linear intensity keeps raw peak heights, and rarity (IDF) weights up peaks few candidates explain.",
+                "items": [
+                  {
+                    "name": "score_sqrt_baseline",
+                    "desc": "Square-root peak intensities with no rarity weighting: the plain measure of how much of the spectrum the candidate explains."
+                  },
+                  {
+                    "name": "score_linear_control",
+                    "desc": "Linear peak intensities with no rarity weighting, serving as a control for cases where raw peak heights do the job."
+                  },
+                  {
+                    "name": "score_sqrt_idf_half",
+                    "desc": "Square-root intensities with half-strength rarity (IDF) weighting, so peaks that few candidates in the pool can explain count more."
+                  },
+                  {
+                    "name": "score_sqrt_idf",
+                    "desc": "Square-root peak intensities with full rarity (IDF) weighting, giving stronger weight to peaks that few candidates in the pool explain."
+                  },
+                  {
+                    "name": "score_linear_idf_half",
+                    "desc": "Linear peak intensities with half-strength rarity (IDF) weighting, covering the linear-plus-rarity corner of the same scoring grid."
+                  }
+                ]
               },
               {
                 "name": "Ranks",
                 "count": 5,
-                "examples": "Where each of those five spectral match scores places the candidate among all candidates for the same query molecule."
+                "summary": "One rank per spectral score (1 = best). A score's meaning shifts with pool size and peak count, while the rank inside the query's own pool is scale-free and says whether the candidate is the leader or an also-ran.",
+                "items": [
+                  {
+                    "name": "rank_sqrt_baseline",
+                    "desc": "Pool rank of score_sqrt_baseline."
+                  },
+                  {
+                    "name": "rank_linear_control",
+                    "desc": "Pool rank of score_linear_control."
+                  },
+                  {
+                    "name": "rank_sqrt_idf_half",
+                    "desc": "Pool rank of score_sqrt_idf_half."
+                  },
+                  {
+                    "name": "rank_sqrt_idf",
+                    "desc": "Pool rank of score_sqrt_idf."
+                  },
+                  {
+                    "name": "rank_linear_idf_half",
+                    "desc": "Pool rank of score_linear_idf_half."
+                  }
+                ]
               },
               {
                 "name": "Mass and profile",
                 "count": 5,
-                "examples": "Mass error in ppm, fragment profile size, count of two-cut fragments, number of measured spectra, and candidate count."
+                "summary": "Five context features measuring mass closeness, how large and complex the candidate's predicted fragment profile is, and how much data surrounds the query.",
+                "items": [
+                  {
+                    "name": "mass_error_ppm_abs",
+                    "desc": "Absolute mass error in ppm showing how close the candidate's mass is to the query: weak but real evidence."
+                  },
+                  {
+                    "name": "profile_size",
+                    "desc": "How many theoretical fragments the structure can make; bigger profiles can match by sheer count, so the model must discount them."
+                  },
+                  {
+                    "name": "profile_complexity_two_cut",
+                    "desc": "How many predicted fragments come from two-bond cuts (0.75-discounted and less reliable), showing how much evidence rests on weaker cuts."
+                  },
+                  {
+                    "name": "spectra_count",
+                    "desc": "How many query spectra were used to score the candidate (at most 3 per adduct), where more spectra provide more evidence."
+                  },
+                  {
+                    "name": "pool_size",
+                    "desc": "How many candidates fell within the ±20 ppm mass window, because a 0.4 score means something different among 20 candidates versus 900."
+                  }
+                ]
               },
               {
                 "name": "Evidence summaries",
                 "count": 32,
-                "examples": "Eight measurements (matched peak fraction, explained intensity, largest unmatched peak, etc.), each by mean, max, min, std dev."
+                "summary": "Eight per-spectrum match measurements, each summarised across the query's spectra by mean, max, min, and std to produce 32 features.",
+                "items": [
+                  {
+                    "name": "matched_fraction",
+                    "desc": "Unweighted share of observed peaks matched by the candidate, measuring broad coverage across the peak list.",
+                    "times": 4
+                  },
+                  {
+                    "name": "sqrt_explained",
+                    "desc": "Weighted share of spectrum intensity explained using square-root peak intensities, serving as the main matching signal.",
+                    "times": 4
+                  },
+                  {
+                    "name": "linear_explained",
+                    "desc": "Weighted share of spectrum intensity explained using linear peak weights, checking whether the candidate explains the biggest peaks.",
+                    "times": 4
+                  },
+                  {
+                    "name": "top5_matched",
+                    "desc": "Share of the five strongest peaks matched; a candidate that misses the base peak is almost always wrong.",
+                    "times": 4
+                  },
+                  {
+                    "name": "high_mz_explained",
+                    "desc": "Explained share from large fragments (m/z at least half the molecule's mass), which separate isomers that small fragments cannot.",
+                    "times": 4
+                  },
+                  {
+                    "name": "rare_explained",
+                    "desc": "Explained intensity share weighted by peak rarity, because matches on peaks few candidates can explain are more telling.",
+                    "times": 4
+                  },
+                  {
+                    "name": "largest_unmatched",
+                    "desc": "Weight of the biggest observed peak the candidate fails to explain, catching a major miss that an average would hide.",
+                    "times": 4
+                  },
+                  {
+                    "name": "strong_explained",
+                    "desc": "Share of peaks matched almost perfectly (at least 0.9), separating exact peak agreement from matches just inside tolerance.",
+                    "times": 4
+                  }
+                ],
+                "stats": [
+                  {
+                    "name": "mean",
+                    "desc": "typical support"
+                  },
+                  {
+                    "name": "max",
+                    "desc": "best support"
+                  },
+                  {
+                    "name": "min",
+                    "desc": "worst support"
+                  },
+                  {
+                    "name": "std",
+                    "desc": "consistency"
+                  }
+                ]
               }
             ]
           },
@@ -408,10 +534,107 @@
       "notes": "GLACIER predicts spectra from structures, complementing the engine's bond-cutting features. Its 0.10 margin prevents a small score gain from overturning a strong leader."
     },
     {
-      "id": "m10",
+      "id": "m10a",
       "section": "method",
       "layout": "full",
       "kicker": "METHOD · 10",
+      "title": "The two pipelines: what each one does",
+      "lead": "A pipeline is an end-to-end program that turns a test spectrum into candidate structures. The team built its own engine, then placed it inside a separate public pipeline written by other Kaggle authors.",
+      "blocks": [
+        {
+          "type": "viz",
+          "viz": "pipeline-compare",
+          "span": "full",
+          "title": "Team engine and public pipeline",
+          "props": {
+            "pipelines": [
+              {
+                "id": "public-pipeline",
+                "name": "Public pipeline",
+                "subtitle": "Built by other Kaggle authors (guhongbin/casmi26-v589-alex0484-extlib [8]); unchanged public score 0.487",
+                "stages": [
+                  {
+                    "label": "Main candidate source",
+                    "note": "public list 1",
+                    "detail": "The public pipeline's own first source builds a candidate list for each test molecule. The report does not describe its method, and the team left it unchanged."
+                  },
+                  {
+                    "label": "Second candidate source",
+                    "note": "team's engine takes this slot",
+                    "detail": "The public pipeline normally builds a second candidate list. The team replaced this source with its own engine, which returns 40 ranked candidate structures."
+                  },
+                  {
+                    "label": "RRF merge",
+                    "note": "k = 3; main 1; team 0.6; keep 40",
+                    "detail": "Reciprocal rank fusion scores each candidate from its rank in each list, with k = 3, main list weight 1, and the team's list weight 0.6, keeping the 40 best."
+                  },
+                  {
+                    "label": "Public reorder",
+                    "note": "forward models, neural scorer, rank-1 rules",
+                    "detail": "The public pipeline reorders the merged list with forward spectrum models (which predict spectra from structures), a neural spectrum-to-structure scorer, and its own rules for rank 1."
+                  },
+                  {
+                    "label": "Top 25",
+                    "note": "written to the submission",
+                    "detail": "The public pipeline writes the reordered top 25 candidate structures per molecule as SMILES strings to the submission file."
+                  }
+                ],
+                "input": "one test spectrum per molecule",
+                "output": "top 25 candidate structures, written as SMILES",
+                "footnote": "The report does not describe the public pipeline's main source, forward spectrum models, neural scorer, or rank-1 rules in detail; those parts belong to its authors."
+              },
+              {
+                "id": "team-engine",
+                "name": "Team's engine",
+                "subtitle": "Built by the team; standalone public score 0.289; placed in the public pipeline's second candidate slot",
+                "stages": [
+                  {
+                    "label": "Candidate shortlist",
+                    "note": "neutral mass; ±20 ppm",
+                    "detail": "Convert precursor m/z and adduct to neutral mass, then keep every catalogue structure within ±20 ppm. The catalogue contains training structures plus COCONUT and LOTUS."
+                  },
+                  {
+                    "label": "Clean peaks",
+                    "note": "1% floor; 128 cap; 0.04 Da",
+                    "detail": "Drop peaks below 1% of the base peak, keep at most 128 peaks, take the square root and normalise intensities, then run ms_entropy at 0.04 Da minimum spacing."
+                  },
+                  {
+                    "label": "Fragments and 47 features",
+                    "note": "cut 1 or 2 of 24 bonds; 47 features",
+                    "detail": "Cut one or two of 24 bonds in each candidate to build a fragment profile, compare measured peaks with that profile, and compute 47 features per query-candidate pair."
+                  },
+                  {
+                    "label": "25 models and RRF",
+                    "note": "5 stacks × 5 models; k = 60; keep 40",
+                    "detail": "Five stacks each hold two LambdaRank models, a 16-feature combiner, a 36-feature top-10 reorderer, and a neural fingerprint model. Reciprocal rank fusion with equal weights and k = 60 merges the stacks and keeps the top 40."
+                  },
+                  {
+                    "label": "GLACIER reorder",
+                    "note": "same-formula candidates; [M+H]+ only",
+                    "detail": "GLACIER predicts a spectrum for each same-formula candidate and reorders them. A candidate takes rank 1 only if its score is above 0.20 and 0.10 above the leader, and only [M+H]+ molecules are reordered."
+                  },
+                  {
+                    "label": "Return 40 candidates",
+                    "note": "one ranked list",
+                    "detail": "The engine returns 40 ranked candidate structures per molecule to the public pipeline's second candidate slot."
+                  }
+                ],
+                "input": "one test spectrum per molecule",
+                "output": "40 ranked candidate structures",
+                "footnote": "The engine is the team's own retrieval and ranking code; GLACIER reorders same-formula candidates inside its own list."
+              }
+            ]
+          },
+          "caption": "The public pipeline produces two candidate lists per molecule, merges them with RRF, reorders the merged list, and writes the top 25. The team replaced the second source with its own engine."
+        }
+      ],
+      "notes": "The engine is the team's own retrieval and ranking code. The public pipeline is a strong Kaggle notebook by other authors (guhongbin/casmi26-v589-alex0484-extlib [8]) that the team plugged the engine into."
+    },
+    {
+      "id": "m10",
+      "section": "method",
+      "layout": "full",
+      "kicker": "METHOD · 11",
       "title": "Step 8: place the engine inside the public pipeline",
       "lead": "A pipeline is an end-to-end program that turns a test spectrum into a ranked list of candidate structures. Built by other authors, this strong public Kaggle pipeline produces two candidate lists per molecule and merges them with reciprocal rank fusion (RRF). It reorders that list with its own models and rank-1 rules, writing the top 25 structures as SMILES.",
       "blocks": [
@@ -478,7 +701,7 @@
       "id": "m11",
       "section": "method",
       "layout": "split",
-      "kicker": "METHOD · 11",
+      "kicker": "METHOD · 12",
       "title": "Step 9: package the engine for the offline 9-hour rerun",
       "lead": "Kaggle reruns the submitted notebook on hidden test spectra with no internet access and a 9-hour limit. The team packages the engine, its 25 models, the catalogue, and the compiled C++ kernel as a Kaggle dataset.",
       "blocks": [

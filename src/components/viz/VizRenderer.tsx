@@ -5,6 +5,7 @@ import { IsomerShare } from './IsomerShare';
 import { SpectrumLab } from './SpectrumLab';
 import { CorpusTabs } from './CorpusTabs';
 import { PipelineMap } from './PipelineMap';
+import { PipelineCompare } from './PipelineCompare';
 import { RrfPlayground } from './RrfPlayground';
 import { FeatureAnatomy } from './FeatureAnatomy';
 import { StackTree } from './StackTree';
@@ -51,6 +52,8 @@ export function VizRenderer({ name, props }: { name: string; props?: Props }): R
       );
     case 'pipeline-map':
       return <PipelineMap stages={p.stages as never} />;
+    case 'pipeline-compare':
+      return <PipelineCompare pipelines={p.pipelines as never} />;
     case 'rrf-playground':
       return (
         <RrfPlayground

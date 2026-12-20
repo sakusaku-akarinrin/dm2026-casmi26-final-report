@@ -1,10 +1,24 @@
 import { useState } from 'react';
 import { useInView } from '../../lib/hooks';
 
+interface FeatureItem {
+  name: string;
+  desc?: string;
+  times?: number;
+}
+
+interface FeatureStat {
+  name: string;
+  desc?: string;
+}
+
 interface Group {
   name: string;
   count: number;
   examples?: string;
+  summary?: string;
+  items?: FeatureItem[];
+  stats?: FeatureStat[];
 }
 
 const COLORS = ['#62d7e6', '#ffb454', '#b4a0ff', '#b6e35a', '#f78fb3'];
@@ -64,11 +78,34 @@ export function FeatureAnatomy({ groups = [] }: { groups?: Group[] }) {
             <span className="fa-detail-name">{cur.name}</span>
             <span className="fa-detail-count">{cur.count} of {total}</span>
           </div>
-          <p>{cur.examples ?? 'No description.'}</p>
+          {cur.summary && <p className="fa-summary">{cur.summary}</p>}
+          {cur.stats && cur.stats.length > 0 && (
+            <div className="fa-stats">
+              <span className="viz-micro">each row has {cur.stats.length} columns</span>
+              {cur.stats.map((st) => (
+                <span className="fa-stat" key={st.name}>
+                  <b>{st.name}</b> {st.desc}
+                </span>
+              ))}
+            </div>
+          )}
+          {cur.items && cur.items.length > 0 ? (
+            <div className="fa-items">
+              {cur.items.map((it) => (
+                <div className="fa-item" key={it.name}>
+                  <code className="fa-item-name">{it.name}</code>
+                  {it.desc ? <span className="fa-item-desc">{it.desc}</span> : <span />}
+                  {it.times && it.times > 1 ? <span className="fa-item-times">×{it.times}</span> : null}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p>{cur.examples ?? 'No description.'}</p>
+          )}
         </div>
       )}
       <div className="viz-micro muted">
-        None of the features uses the candidate's SMILES, formula or identity. Model input is evidence only.
+        Click any group to list its features. Model input is evidence only: never the candidate's SMILES, formula or identity.
       </div>
     </div>
   );
